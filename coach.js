@@ -1,0 +1,71 @@
+// Der Trainer: alle Sprüche und Rückblicke
+const lastPick = {};
+const pick = (key, list) => { let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === lastPick[key]) i = (i + 1) % list.length; lastPick[key] = i; return list[i]; };
+const daily = (list, salt = 0) => list[(daysBetween('2026-01-01', today()) + salt) % list.length];
+const setTxt = (s, ex) => `${s.w ? `${fmt(s.w)}\u00a0kg${ex.eq === 'kh' ? ' pro\u00a0Hand' : ''}\u00a0×\u00a0` : ''}${s.r}${s.w ? '' : s.r === 1 ? ' Wiederholung' : ' Wiederholungen'}`;
+
+const Coach = {
+  home(S, d) {
+    if (activePause(S)) return 'Pause ist Pause. Werd gesund, dann geht es weiter.';
+    if (!d) return 'Ohne Plan kein Training. Leg einen an.';
+    if (!d.items.length) return 'Ein leerer Tag trainiert nichts. Trag Übungen ein.';
+    const st = streak(S), hist = d.items.map((i) => ({ i, t: target(S, i.ex, i.reps, i.sets) })).find((x) => x.t.last && x.t.last.w);
+    if (!hist) return daily(['Erstes Mal? Dann setz heute die Marke, die du nächstes Mal schlägst.', 'Heute wird gemessen. Ab dann gibt es keine Ausreden.']);
+    const n = getEx(S, hist.i.ex).name, w = fmt(hist.t.min);
+    if (hist.t.mode === 'back') return 'Du warst weg. Heute sauber wieder rein, ohne Rekordjagd.';
+    const left = Math.max(0, st.goal - st.done), days = 7 - ((day(today()).getDay() + 6) % 7);
+    if (left && left >= days && st.n) return `Noch ${left} Trainings, noch ${days} ${days === 1 ? 'Tag' : 'Tage'}. Die Flamme wartet nicht.`;
+    return daily([`${n}: Unter ${w} kg gehst du nicht nach Hause.`, `${w} kg bei ${n} hast du schon geschafft. Das ist heute das Minimum.`, 'Schlecht geschlafen? Die Hantel weiß davon nichts.', `Letztes Mal ${w} kg bei ${n}. Weniger gibt es heute nicht.`, 'Keine Lust ist kein Grund. Fang an.']);
+  },
+  feedback(S, f) {
+    if (!f) return null;
+    const x = setTxt(f.set, f.ex);
+    if (f.type === 'record') {
+      const lvl = f.pct >= 10 ? 3 : f.pct >= 4 ? 2 : 1;
+      return { lvl, tone: 'gut', head: 'Neuer Rekord', text: pick('r' + lvl, {
+        1: [`${x}. Respekt, du Maschine.`, `${x}. Sauber. Das war ernst.`, `${x}. Genau so. Weiter.`],
+        2: [`Was war das denn bitte? ${x}. Du Maschine!`, `${x}. Hat das jemand gefilmt? Du Tier!`, `${x}. Oh mein Gott, bist du stark geworden!`],
+        3: [`${x}. Das Gym gehört heute dir, du absolute Maschine!`, `${x}. Einer muss dem Studio sagen, dass die Gewichte ausgehen!`, `${x}. Ich bin sprachlos. Und das passiert mir nie!`]
+      }[lvl]) };
+    }
+    if (f.type === 'joke') return { tone: 'hart', head: 'Zählt nicht', text: pick('j', f.set.r === 1
+      ? ['Eine Wiederholung? Das war ein Versuch, kein Rekord. Bild dir nichts drauf ein.', 'Einmal hochgezittert. Fühl dich nicht stark, komm mit vier wieder.']
+      : [`${f.set.r} Wiederholungen? Das hat nichts zu bedeuten. Rekord gibt es ab vier.`, `${f.set.r} Stück? Das nenne ich anfassen, nicht drücken. Vier, dann reden wir.`, `${fmt(f.set.w)} kg für ${f.set.r}. Süß. Rekorde fangen bei vier an.`]) };
+    if (f.type === 'weak') return { tone: 'hart', head: 'Weniger als letztes Mal', text: pick('w', [`Letztes Mal ${fmt(f.ref.w)} kg. Und heute ${fmt(f.set.w)}? Nächster Satz richtig.`, `${fmt(f.set.w)} kg? ${fmt(f.ref.w)} hast du schon geschafft. Leg drauf.`, `Das kannst du besser, das steht schwarz auf weiß: ${fmt(f.ref.w)} kg.`]) };
+    if (f.type === 'rep') return { tone: 'ok', head: f.plus === 1 ? 'Eine mehr als letztes Mal' : `${f.plus} mehr als letztes Mal`, text: pick('p', ['Geht doch.', 'Na also. Weiter so.', 'So sieht Fortschritt aus.']) };
+    return null;
+  },
+  finish(S, s, recs) {
+    if (!s.entries.length) return 'Cardio erledigt. Das Herz ist auch ein Muskel.';
+    if (recs.length >= 2) return `${recs.length} Rekorde in einem Training. Du Maschine. Nächstes Mal will ich das wieder sehen.`;
+    if (recs.length) return 'Rekord geholt. Genau dafür bist du hier.';
+    return daily(['Erledigt. Mehr wollte ich nicht hören.', 'Gut. Kein Rekord, aber du warst da.', 'Fertig. Iss was, schlaf, komm wieder.'], S.sessions.length);
+  },
+  // Fazit für Woche, Monat oder Jahr: ein paar kurze Sätze
+  recap(S, p) {
+    const s = stats(S, p), running = p.to >= today() && !(p.to === today()), prev = stats(S, period(p.kind, -1, p.from)), out = [];
+    const word = { week: 'Woche', month: 'Monat', year: 'Jahr' }[p.kind], paused = pausedIn(S, p.from, p.to);
+    if (!s.count) return [paused ? 'Du warst krank. Das zählt nicht gegen dich.' : running ? `Noch kein Training ${p.kind === 'week' ? 'diese Woche' : 'in diesem Zeitraum'}. Worauf wartest du?` : 'Kein einziges Training. Dazu sage ich nichts.'];
+    const N = (n) => `${n} ${n === 1 ? 'Training' : 'Trainings'}`;
+    if (p.kind === 'week') {
+      const g = goalFor(S, p.from);
+      if (s.count >= g) out.push(s.count > g && g ? `${N(s.count)} bei einem Ziel von ${g}. Übererfüllt. Stark.` : `${s.count} von ${g}. Ziel erreicht, die Flamme brennt.`);
+      else if (running) out.push(`${s.count} von ${g}. Die Woche läuft noch, also los.`);
+      else out.push(paused ? `${s.count} von ${g}. Du warst krank, die Flamme bleibt eingefroren.` : `${s.count} von ${g}. ${g - s.count === 1 ? 'Eins fehlt' : `${g - s.count} fehlen`}. Das akzeptiere ich nicht noch mal.`);
+    } else {
+      const d = prev.count ? s.count - prev.count : null;
+      out.push(`${N(s.count)}${d === null || running ? '' : d > 0 ? `, ${d} mehr als im ${word} davor. Gut.` : d < 0 ? `, ${-d} weniger als im ${word} davor. Erklär mir das.` : `, genau wie im ${word} davor`}${d === null || running || d === 0 ? '.' : ''}`);
+    }
+    if (s.records.length) { const r = s.records.reduce((a, b) => ((b.from.w ? b.w / b.from.w : 1) > (a.from.w ? a.w / a.from.w : 1) ? b : a)); out.push(`${s.records.length === 1 ? 'Ein Rekord' : s.records.length + ' Rekorde'}, der größte: ${getEx(S, r.ex).name} mit ${setTxt(r, getEx(S, r.ex))}.`); }
+    if (!running) {
+      const next = { week: 'Nächste Woche', month: 'Nächsten Monat', year: 'Nächstes Jahr' }[p.kind];
+      const stuck = stagnant(S, p.from, p.to)[0], weak = planMuscles(S).map((m) => [m, s.muscles[m] || 0]).sort((a, b) => a[1] - b[1])[0];
+      const full = p.kind !== 'week' || s.count >= goalFor(S, p.from);
+      if (p.kind === 'week' && weak && weak[1] < 6 && full) out.push(`${GROUPS[weak[0]]}: ${weak[1] ? `nur ${fmt(weak[1], 1)} Sätze` : 'kein einziger Satz'}. ${next} machst du da mehr.`);
+      else if (stuck) out.push(`${getEx(S, stuck).name} kommt seit drei Trainings nicht vom Fleck. ${next} eine Wiederholung mehr, egal wie.`);
+      else if (p.kind !== 'week' && weak && full) out.push(`Am wenigsten kam ${GROUPS[weak[0]]} dran, mit ${fmt(weak[1], 1)} Sätzen. ${next} mehr davon.`);
+      else if (full) out.push(`${next} genauso. Nur schwerer.`);
+    }
+    return out;
+  }
+};
