@@ -22,7 +22,7 @@ const Store = {
   },
   save(state) { if (!this.ok) return Promise.resolve(); const copy = JSON.parse(JSON.stringify(state)); return this.tx('state', 'readwrite', (s) => s.put(copy, 'main')).catch(() => toast('Speichern hat nicht geklappt. Sichere deine Daten im Profil.')); },
   async photo(key, data) { if (data) this.photos[key] = data; else delete this.photos[key]; if (this.ok) await this.tx('photos', 'readwrite', (s) => (data ? s.put(data, key) : s.delete(key))); },
-  pack(state) { return { format: 'gym-sicherung', schema: SCHEMA, app: VERSION, erstellt: new Date().toISOString(), hinweis: 'w = Gewicht in kg (bei perSide pro Hand oder Seite), r = Wiederholungen, warm = Aufwärmsatz, minutes = Trainingsdauer', uebungen: Object.fromEntries(usedEx(state).map((id) => { const e = getEx(state, id); return [id, { name: e.name, geraet: EQUIP[e.eq], muskeln: e.prim, nebenmuskeln: e.sec, proSeite: e.perSide }]; })), daten: state, fotos: this.photos }; },
+  pack(state) { return { format: 'gym-sicherung', schema: SCHEMA, app: VERSION, erstellt: new Date().toISOString(), hinweis: 'w = Gewicht in kg (bei perSide pro Hand oder Seite), r = Wiederholungen, warm = Aufwärmsatz, minutes = Trainingsdauer, t = Uhrzeit des Hakens in Millisekunden, daraus ergeben sich die Pausen', uebungen: Object.fromEntries(usedEx(state).map((id) => { const e = getEx(state, id); return [id, { name: e.name, geraet: EQUIP[e.eq], muskeln: e.prim, halb: e.sec, leicht: e.ter || [], proSeite: e.perSide }]; })), daten: state, fotos: this.photos }; },
   // Vor dem Einspielen bleibt der bisherige Stand als Kopie liegen und kann zurückgeholt werden
   async replace(state, photos, keepUndo) {
     if (this.ok) {
@@ -47,9 +47,10 @@ function readBackup(text) {
 // Plan-Datei einspielen, z. B. ein Plan aus dem Chat mit Claude
 function addPlanFile(S, p) {
   const byName = (n) => [...Object.values(S.custom), ...Object.values(LIB)].find((e) => e.name.toLowerCase() === String(n).toLowerCase());
+  const mm = (l) => [...new Set((l || []).flatMap((m) => (GROUPS[m] ? [m] : newMuscles([m], 1))))];
   const days = (p.days || []).map((d) => ({ id: uid(), name: String(d.name || 'Tag'), cardio: d.cardio && d.cardio.type ? { type: String(d.cardio.type), min: num(d.cardio.min) || 20 } : null, items: (d.items || []).map((i) => {
     let ex = (S.custom[i.ex] || LIB[i.ex]) ? i.ex : byName(i.name)?.id;
-    if (!ex) { ex = 'c' + uid(); const eq = EQUIP[i.eq] ? i.eq : 'ma'; S.custom[ex] = { id: ex, name: String(i.name || 'Übung'), eq, prim: (i.muskeln || []).filter((m) => GROUPS[m]), sec: [], perSide: !!i.perSide || eq === 'kh', inc: INC[eq] }; }
+    if (!ex) { ex = 'c' + uid(); const eq = EQUIP[i.eq] ? i.eq : 'ma'; S.custom[ex] = { id: ex, name: String(i.name || 'Übung'), eq, prim: mm(i.muskeln), sec: mm(i.halb), ter: mm(i.leicht), perSide: !!i.perSide || eq === 'kh', inc: INC[eq] }; }
     return { ex, sets: Math.min(12, Math.max(1, num(i.sets) || 3)), reps: Math.min(100, Math.max(1, num(i.reps) || 10)), ss: !!i.ss };
   }) }));
   const np = { id: uid(), name: String(p.name || 'Neuer Plan'), perWeek: num(p.perWeek) || null, days }; S.plans.push(np); S.planId = np.id; S.nextDayId = null; syncGoal(S); return np;

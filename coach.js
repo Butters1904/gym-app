@@ -41,6 +41,24 @@ const Coach = {
     if (recs.length) return 'Rekord geholt. Genau dafür bist du hier.';
     return daily(['Erledigt. Mehr wollte ich nicht hören.', 'Gut. Kein Rekord, aber du warst da.', 'Fertig. Iss was, schlaf, komm wieder.'], S.sessions.length);
   },
+  trophy(t) {
+    return { 0: 'Du hast es dir vorgenommen und geliefert. So geht das.', 1: pick('t1', ['Bronze. Ein Anfang. Werd nicht bequem.', 'Schön. Jetzt will ich Silber sehen.', 'Verdient. Weiter.']), 2: pick('t2', ['Silber. Langsam nehme ich dich ernst.', 'Das schaffen nicht viele. Respekt.']), 3: pick('t3', ['Gold. Du bist eine Maschine, und das sage ich nicht oft.', 'Gold! Häng dir das an die Wand.']), 4: 'Platin. Ich habe dir nichts mehr beizubringen. Fast nichts.' }[t.stufe];
+  },
+  // Kommentar zur Pause, nur bei Ausreißern und höchstens einmal pro Übung
+  rest(sec, ex) {
+    const h = heavy(ex), z = REST[h], t = mmss(sec);
+    if (sec < 60) return { tone: 'hart', head: `Nur ${t} Pause`, text: h ? pick('ps', ['Zu kurz. Für schwere Sätze brauchst du zwei bis fünf Minuten, sonst fehlt dir die Kraft.', 'Hetz nicht. Mit längerer Pause schaffst du mehr Wiederholungen, und die zählen.']) : 'Unter einer Minute verschenkst du etwas. Nimm dir anderthalb.' };
+    if (sec > z.max + 60) return { tone: 'hart', head: `${t} Pause`, text: h ? pick('pl', ['Bis fünf Minuten ist alles gut. Danach wird nur noch die Hantel kalt.', 'Lange Pause ist erlaubt. Das hier war ein Urlaub.']) : pick('pi', [`${t} für ${ex.name}? Das ist kein Training, das ist ein Kaffeekränzchen.`, 'Bei der Übung reichen zwei Minuten. Der Rest ist Quatschen.']) };
+    return null;
+  },
+  restVerdict(l) {
+    const hv = mean(l.filter((x) => x.heavy).map((x) => x.sec)), is = mean(l.filter((x) => !x.heavy).map((x) => x.sec));
+    if (hv && hv < 120) return `Bei schweren Übungen nur ${mmss(Math.round(hv))}. Nimm dir zwei bis fünf Minuten, dann schaffst du mehr.`;
+    if (hv && hv <= 300) return `${mmss(Math.round(hv))} bei schweren Übungen. Genau richtig, lange Pausen sind da kein Faulsein.${is && is > 240 ? ' Bei den kleinen Übungen darfst du aber schneller weitermachen.' : ''}`;
+    if (hv) return `${mmss(Math.round(hv))} bei schweren Übungen. Schadet nicht, bringt über fünf Minuten aber kaum noch etwas. Du kämst schneller nach Hause.`;
+    if (is && is < 60) return 'Unter einer Minute ist auch bei kleinen Übungen zu kurz.';
+    return is ? 'Passt so für kleine Übungen.' : '';
+  },
   // Fazit für Woche, Monat oder Jahr: ein paar kurze Sätze
   recap(S, p) {
     const s = stats(S, p), running = p.to >= today() && !(p.to === today()), prev = stats(S, period(p.kind, -1, p.from)), out = [];
@@ -59,11 +77,11 @@ const Coach = {
     if (s.records.length) { const r = s.records.reduce((a, b) => ((b.from.w ? b.w / b.from.w : 1) > (a.from.w ? a.w / a.from.w : 1) ? b : a)); out.push(`${s.records.length === 1 ? 'Ein Rekord' : s.records.length + ' Rekorde'}, der größte: ${getEx(S, r.ex).name} mit ${setTxt(r, getEx(S, r.ex))}.`); }
     if (!running) {
       const next = { week: 'Nächste Woche', month: 'Nächsten Monat', year: 'Nächstes Jahr' }[p.kind];
-      const stuck = stagnant(S, p.from, p.to)[0], weak = planMuscles(S).map((m) => [m, s.muscles[m] || 0]).sort((a, b) => a[1] - b[1])[0];
+      const stuck = stagnant(S, p.from, p.to)[0], weak = planAreas(S).map((m) => [m, s.muscles[m] || 0]).sort((a, b) => a[1] - b[1])[0];
       const full = p.kind !== 'week' || s.count >= goalFor(S, p.from);
-      if (p.kind === 'week' && weak && weak[1] < 6 && full) out.push(`${GROUPS[weak[0]]}: ${weak[1] ? `nur ${fmt(weak[1], 1)} Sätze` : 'kein einziger Satz'}. ${next} machst du da mehr.`);
+      if (p.kind === 'week' && weak && weak[1] < 6 && full) out.push(`${AREAS[weak[0]][0]}: ${weak[1] ? `nur ${fmt(weak[1], 1)} Sätze` : 'kein einziger Satz'}. ${next} machst du da mehr.`);
       else if (stuck) out.push(`${getEx(S, stuck).name} kommt seit drei Trainings nicht vom Fleck. ${next} eine Wiederholung mehr, egal wie.`);
-      else if (p.kind !== 'week' && weak && full) out.push(`Am wenigsten kam ${GROUPS[weak[0]]} dran, mit ${fmt(weak[1], 1)} Sätzen. ${next} mehr davon.`);
+      else if (p.kind !== 'week' && weak && full) out.push(`Am wenigsten kam ${AREAS[weak[0]][0]} dran, mit ${fmt(weak[1], 1)} Sätzen. ${next} mehr davon.`);
       else if (full) out.push(`${next} genauso. Nur schwerer.`);
     }
     return out;

@@ -1,7 +1,7 @@
 // Prüft die Rechenlogik: node test.js
 const fs = require('fs'), assert = require('assert');
 const src = ['muscles', 'exercises', 'logic', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
-const L = new Function(src + '\nreturn {emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,TEMPLATES,D};')();
+const L = new Function(src + '\nreturn {emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok  ' + name); };
 const mk = (goal = 3) => { const S = L.emptyState(); S.plans = [{ id: 'p', name: 'P', days: Array.from({ length: goal }, (_, i) => ({ id: 'd' + i, name: 'T' + i, items: [{ ex: 'bankdruecken', sets: 3, reps: 8 }] })) }]; S.planId = 'p'; S.goalLog = [{ from: '2026-01-05', goal }]; return S; };
 let k = 0; const add = (S, date, sets, ex = 'bankdruecken', dayId = 'd0') => { const s = { id: 's' + k++, date, start: +new Date(date + 'T12:00'), dayId, name: '', minutes: 60, entries: [{ ex, n: 3, reps: 8, sets: sets.map(([w, r, warm]) => ({ w, r, warm: !!warm, done: true })) }], cardio: [] }; S.sessions.push(s); return s; };
@@ -37,4 +37,23 @@ console.log(`${n} Prüfungen bestanden`);
   add(S, '2026-01-20', [[80, 8]], undefined, 'd2'); assert.equal(L.nextDay(S).id, 'd0'); S.plans[0].perWeek = null; L.syncGoal(S); assert.equal(L.streak(S).goal, 3); assert.equal(L.normalize(S).plans[0].perWeek, null);
   for (const [n, list] of Object.entries(L.TEMPLATES)) for (const x of list) { assert.ok(x.days.length <= +n); x.days.forEach((d) => assert.ok(L.D[d])); }
   console.log('ok  Drei Tage im Wechsel, viermal pro Woche');
+}
+{ // Drei Stufen: voll, halb, leicht
+  const h = L.hits([L.LIB.klimmzuege]); assert.deepEqual([h.lat_o, h.bizeps_l, h.trapez_m, h.brust], [3, 2, 1, undefined]); assert.equal(L.hits([L.LIB.klimmzuege, L.LIB.lh_rudern]).trapez_m, 3);
+  for (const e of Object.values(L.LIB)) { const all = [...e.prim, ...e.sec, ...e.ter]; assert.ok(e.prim.length, e.id); assert.equal(new Set(all).size, all.length, e.id); all.forEach((m) => assert.ok(L.GROUPS[m], e.id)); }
+  const alt = L.normalize({ custom: { c1: { name: 'Alt', eq: 'ma', prim: ['ruecken'], sec: ['schultern'] } } }); assert.deepEqual(alt.custom.c1, { id: 'c1', name: 'Alt', eq: 'ma', prim: ['lat_o', 'lat_u', 'rauten', 'rotatoren'], sec: ['schulter_v', 'schulter_s', 'schulter_h'], ter: [], perSide: false, inc: 2.5 }); assert.deepEqual(L.normalize(JSON.parse(JSON.stringify(alt))).custom, alt.custom); assert.deepEqual(L.normalize({ schema: 2, custom: { c1: { name: 'Neu', prim: ['brust'], sec: ['bizeps'] } } }).custom.c1.prim, ['brust', 'brust_unten']); assert.deepEqual(L.normalize({ schema: 3, custom: { c1: { name: 'Neu', prim: ['brust'] } } }).custom.c1.prim, ['brust']); assert.equal(L.hits([L.LIB.hammercurls]).brachialis, 3);
+  for (const m of Object.keys(L.GROUPS)) { assert.ok(Object.values(L.LIB).some((e) => e.prim.includes(m)), 'keine Übung für ' + m); assert.ok(L.MF[m] || L.MB[m], 'nicht gezeichnet: ' + m); assert.ok(L.areaOf(m), m); } console.log('ok  Muskeln in drei Stufen, alte eigene Übungen bleiben lesbar');
+}
+{ // Trophäen: Stufen, Seltenheit, Platin
+  L.setNow('2026-03-02T10:00'); const S = mk(1); for (let i = 0; i < 6; i++) add(S, L.weekStart(new Date(Date.UTC(2026, 0, 12 + 7 * i, 12)).toISOString().slice(0, 10)), [[80 + 10 * i, 8]]);
+  const T = L.trophies(S), by = Object.fromEntries(T.map((x) => [x.id, x])); assert.equal(new Set(T.map((x) => x.id)).size, T.length); assert.ok(by.s2.date && by.s4.date && !by.s8.date); assert.equal(by.s4.stufe, 1); assert.equal(by.r1.date, '2026-01-19'); assert.equal(by.p_serie.have, Object.values(by).filter((x) => x.group === 'serie' && x.stufe < 4 && x.date).length); assert.equal(by.p_serie.date, null);
+  assert.ok(T.every((x) => x.stufe >= 0 && x.stufe <= 4 && x.sterne <= 3 && x.icon && x.desc && x.have <= x.need));
+  assert.equal(L.trophies(L.emptyState()).filter((x) => x.date).length, 0); console.log('ok  Trophäen mit Stufe und Seltenheit, Platin erst ganz am Ende');
+}
+{ // Pausen
+  const S = mk(), t0 = 1e12, s = add(S, '2026-01-10', [[80, 8], [80, 8], [80, 8], [80, 8]]); s.entries[0].sets.forEach((x, i) => (x.t = t0 + [0, 204e3, 208e3, 3e6][i]));
+  assert.deepEqual(L.rests(S, [s]).map((x) => x.sec), [180]); // 204 s minus 8 × 3 s; zu kurz und vergessen zählen nicht
+  s.entries[0].sets[0].warm = true; assert.equal(L.rests(S, [s]).length, 0); s.entries[0].sets[0].warm = false; s.entries[0].ss = true; assert.equal(L.rests(S, [s]).length, 0);
+  for (const [id, w] of [['bankdruecken', 1], ['kreuzheben', 1], ['latzug', 1], ['schulterdruecken', 1], ['kniebeuge', 1], ['bizepscurls', 0], ['hammercurls', 0], ['seitheben', 0], ['butterfly', 0], ['beinstrecker', 0], ['trizeps_kabel', 0], ['wadenheben', 0]]) assert.equal(L.heavy(L.LIB[id]), !!w, id);
+  console.log('ok  Pausen werden aus den Haken berechnet');
 }
