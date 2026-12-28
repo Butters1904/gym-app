@@ -17,7 +17,7 @@ function emptyState() {
     schema: SCHEMA, onboarded: false,
     profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false },
     custom: {}, meta: {}, plans: [], planId: null, goalLog: [],
-    sessions: [], active: null, pauses: [], weights: [], goals: [], seen: {}, nextDayId: null, lastBackup: null, firstUse: today(),
+    fav: {}, sessions: [], active: null, pauses: [], weights: [], goals: [], seen: {}, nextDayId: null, lastBackup: null, firstUse: today(),
     recovery: [] // Platz für Whoop: { date, score, quelle }
   };
 }
@@ -28,7 +28,7 @@ function normalize(raw) {
   const arr = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
   s.profile = { ...emptyState().profile, ...obj(s.profile) };
   s.settings = { ...emptyState().settings, ...obj(s.settings) };
-  s.custom = obj(s.custom); s.meta = obj(s.meta); s.seen = obj(s.seen);
+  s.custom = obj(s.custom); s.meta = obj(s.meta); s.seen = obj(s.seen); s.fav = obj(s.fav);
   for (const k of ['plans', 'goalLog', 'sessions', 'pauses', 'weights', 'goals', 'recovery']) s[k] = arr(s[k]);
   const mus = (l) => newMuscles(l, raw?.schema || 1);
   for (const [id, e] of Object.entries(s.custom)) {
@@ -266,6 +266,20 @@ function areaSets(S, list) {
 }
 const planAreas = (S) => [...new Set((plan(S)?.days || []).flatMap((d) => d.items.flatMap((i) => getEx(S, i.ex).prim.map(areaOf))))];
 
+// ---- Level: zählt nur, wie oft du trainiert hast
+const LEVELS = [[0, 'Lauch'], [10, 'Anfänger'], [40, 'Pumper'], [100, 'Ronnie Coleman'], [200, 'Mini-Arnold'], [400, 'Markus Rühl']];
+function level(S, n = sorted(S).filter(isStrength).length) {
+  let i = 0; LEVELS.forEach(([m], k) => { if (n >= m) i = k; });
+  const next = LEVELS[i + 1]; return { n, i, name: LEVELS[i][1], next: next ? next[1] : null, need: next ? next[0] - n : 0, pct: next ? (n - LEVELS[i][0]) / (next[0] - LEVELS[i][0]) : 1 };
+}
+// ---- Muskelsuche: beste Übungen für bis zu drei Muskeln, die beste zuerst
+const TOP = ['latzug_einarmig', 'rudern_brust_ein', 'high_row', 'ueberzuege', 'ueberzuege_seil', 'ueberzug_ma', 'rueckenstrecker_rund', 'preacher', 'hammer_scott', 'bayesian', 'kh_schraegbank', 'kh_bankdruecken', 'kabel_fly_sitz', 'brustpresse', 'butterfly', 'kabel_reverse', 'beinbeuger_sitz', 'lat_maschine', 'kabel_seitheben', 'hackenschmidt', 'pendulum', 'trizeps_ueberkopf', 'face_pulls', 'wadenheben'];
+function rankFor(S, mus) {
+  const all = [...Object.values(S.custom).filter((e) => !e.gone), ...Object.values(LIB)];
+  const lvl = (e, m) => (e.prim.includes(m) ? 3 : e.sec.includes(m) ? 2 : (e.ter || []).includes(m) ? 1 : 0);
+  return all.map((e) => { const ls = mus.map((m) => lvl(e, m)), best = Math.max(...ls); return { e, best, score: ls.reduce((a, b) => a + b, 0) * 10 + (TOP.includes(e.id) ? 4 : 0) + (S.fav[e.id] ? 3 : 0) - e.prim.filter((m) => !mus.includes(m)).length }; })
+    .filter((x) => x.best > 0).sort((p, q) => q.best - p.best || q.score - p.score || p.e.name.localeCompare(q.e.name, 'de'));
+}
 // ---- Trophäen: werden immer aus den Daten berechnet, nie einzeln gespeichert
 // stufe: 1 Bronze, 2 Silber, 3 Gold, 4 Platin (0 = eigenes Ziel). sterne: wie selten innerhalb der Stufe, 1 bis 3
 const TIERS = ['Eigenes Ziel', 'Bronze', 'Silber', 'Gold', 'Platin'], RARE = ['', 'normal', 'selten', 'sehr selten'];
@@ -364,9 +378,22 @@ function trophies(S) {
     ['regen', 3, 2, 'Rekordregen', 'Fünf Rekorde in einem Training', 'rain', first((x) => rs[x.id] >= 5)]
   ].forEach(([id, a, b, t, d, i, date]) => add('moment', 'm_' + id, a, b, t, d, i, date ? 1 : 0, 1, date, ''));
   [[60, 2, 1, 'Eine Stunde durch', 'Eine Stunde Cardio am Stück', 'tropfen'], [120, 3, 2, 'Zwei Stunden durch', 'Zwei Stunden Cardio am Stück', 'strasse']].forEach(([n, a, b, t, d, i]) => { const c = top2(all); add('cardio', 'l' + n, a, b, t, d, i, last(c), n, at(c, n), 'Minuten'); });
+  // Legenden: echte Sprüche von Ronnie Coleman und Arnold Schwarzenegger, Markus Rühl ohne Zitat
+  const legend = (id, a, b, name, desc, icon, have, need, date, unit, quote, who) => { add('legende', 'leg_' + id, a, b, name, desc, icon, have, need, date, unit); Object.assign(out[out.length - 1], { quote, who }); };
+  const best = (ids, minR) => top((e) => ids.includes(e), (q) => (q.r >= minR ? q.w || 0 : 0));
+  const bench = best(['bankdruecken', 'spoto_press', 'kh_bankdruecken'], 5), dl = best(['kreuzheben', 'sumo'], 1), legs = top((e) => ['beinpresse', 'hackenschmidt', 'kniebeuge'].includes(e), (q) => (q.r >= 8 ? q.w || 0 : 0));
+  legend('light', 2, 3, 'Light weight, baby!', '100 kg Bankdrücken für mindestens 5 saubere Wiederholungen', 'pose', last(bench), 100, at(bench, 100), 'kg', 'Light weight, baby!', 'Ronnie Coleman');
+  legend('buddy', 3, 2, 'Yeah buddy!', '200 kg Kreuzheben, eine saubere Wiederholung reicht', 'scheibe', last(dl), 200, at(dl, 200), 'kg', 'Yeah buddy!', 'Ronnie Coleman');
+  legend('peanut', 3, 1, 'Ain\u2019t nothin\u2019 but a peanut', '250 kg an Beinpresse, Hackenschmidt oder Kniebeuge, 8 saubere Wiederholungen', 'amboss', last(legs), 250, at(legs, 250), 'kg', 'Ain\u2019t nothin\u2019 but a peanut!', 'Ronnie Coleman');
+  const heavyDay = str.map((x) => ({ date: x.date, v: volume(S, x) })), hd = (() => { let v = 0; return heavyDay.map((x) => ({ date: x.date, v: (v = Math.max(v, x.v)) })); })();
+  legend('heavy', 2, 2, 'Heavy-ass weights', 'Mindestens 20 Tonnen in einem einzigen Training bewegt', 'kettle', Math.floor(last(hd)), 2e4, at(hd, 2e4), 'kg', 'Everybody wants to be a bodybuilder, but nobody wants to lift no heavy-ass weights.', 'Ronnie Coleman');
+  const zero = sum(str, (x) => x.entries.reduce((q, e) => q + e.sets.filter((z) => z.done && !z.warm && z.rir === 0).length, 0));
+  legend('reps', 2, 1, 'Die letzten Wiederholungen', '50 Sätze bis ganz zum Ende. Zählt nur mit „Nach Reserve fragen“ im Profil', 'arm2', last(zero), 50, at(zero, 50), 'Sätzen', 'The last three or four reps is what makes the muscle grow.', 'Arnold Schwarzenegger'); out[out.length - 1].ex = 'bizepscurls';
+  const sh = (() => { const r = []; Object.values(weeks).forEach((wl) => { const m = areaSets(S, wl).schultern || 0; r.push({ date: wl[wl.length - 1].date, v: m }); }); r.sort((p, q) => (p.date < q.date ? -1 : 1)); let v = 0; return r.map((x) => ({ date: x.date, v: (v = Math.max(v, x.v)) })); })();
+  legend('ruehl', 3, 2, 'Schultern wie Rühl', '25 Sätze Schultern in einer Woche. Markus Rühl hatte einige der breitesten Schultern im Bodybuilding', 'breit', Math.floor(last(sh)), 25, at(sh, 25), 'Sätzen', '', ''); out[out.length - 1].ex = 'seitheben';
   // Platin: alles andere der Sorte geholt
   const plat = (g, b, name, icon) => { const l = out.filter((x) => x.group === g), done = l.filter((x) => x.date); add(g, 'p_' + g, 4, b, name, 'Alle anderen Trophäen dieser Sorte geholt', icon, done.length, l.length, done.length === l.length ? done.map((x) => x.date).sort().pop() : null, 'Trophäen'); };
-  plat('serie', 2, 'Ewiges Feuer', 'eflame'); plat('fleiss', 3, 'Unaufhaltsam', 'laurel'); plat('moment', 1, 'Alles erlebt', 'cup');
+  plat('serie', 2, 'Ewiges Feuer', 'eflame'); plat('fleiss', 3, 'Unaufhaltsam', 'laurel'); plat('moment', 1, 'Alles erlebt', 'cup'); plat('legende', 3, 'Mr. Olympia', 'krone2');
   add('kraft', 'p_kraft', 4, 2, 'Doppelte Kraft', 'Fünf Übungen verdoppelt', 'arm', doubled.length, 5, doubled.sort()[4], 'Übungen');
   S.goals.forEach((g) => { const hit = history(S, g.ex).find((h) => h.sets.some((s) => (s.w || 0) >= g.w && s.r >= g.r)), b = bestSet(S, g.ex); add('ziel', 'g' + g.id, 0, 0, `${getEx(S, g.ex).name}: ${g.w ? fmt(g.w) + '\u00a0kg\u00a0×\u00a0' : ''}${g.r}`, 'Dein eigenes Ziel', 'aim', g.w ? b?.w || 0 : b?.r || 0, g.w || g.r, hit?.session.date, g.w ? 'kg' : 'Wdh.'); });
   return out;

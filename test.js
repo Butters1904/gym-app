@@ -1,7 +1,7 @@
 // Prüft die Rechenlogik: node test.js
 const fs = require('fs'), assert = require('assert');
 const src = ['muscles', 'exercises', 'howto', 'logic', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
-const L = new Function(src + '\nreturn {station,similar,HOW,planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
+const L = new Function(src + '\nreturn {level,rankFor,LEVELS,station,similar,HOW,planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok  ' + name); };
 const mk = (goal = 3) => { const S = L.emptyState(); S.plans = [{ id: 'p', name: 'P', days: Array.from({ length: goal }, (_, i) => ({ id: 'd' + i, name: 'T' + i, items: [{ ex: 'bankdruecken', sets: 3, reps: 8 }] })) }]; S.planId = 'p'; S.goalLog = [{ from: '2026-01-05', goal }]; return S; };
 let k = 0; const add = (S, date, sets, ex = 'bankdruecken', dayId = 'd0') => { const s = { id: 's' + k++, date, start: +new Date(date + 'T12:00'), dayId, name: '', minutes: 60, entries: [{ ex, n: 3, reps: 8, sets: sets.map(([w, r, warm]) => ({ w, r, warm: !!warm, done: true })) }], cardio: [] }; S.sessions.push(s); return s; };
@@ -95,3 +95,7 @@ console.log(`${n} Prüfungen bestanden`);
 { const miss = Object.keys(L.LIB).filter((id) => !L.HOW[id] || L.HOW[id].length < 15), extra = Object.keys(L.HOW).filter((id) => !L.LIB[id]); assert.deepEqual([miss, extra], [[], []]); console.log('ok  Jede Übung hat eine Beschreibung'); }
 { const S = mk(); S.sessions = []; const s = add(S, '2026-03-01', [[0, 10], [10, 5]]); s.entries[0].ex = 'dips'; assert.equal(L.volume(S, s), 50); S.weights = [{ date: '2026-02-01', kg: 80 }]; assert.equal(L.volume(S, s), 80 * 10 + 90 * 5); console.log('ok  Körpergewicht zählt bei Dips und Klimmzügen mit'); }
 { const S = mk(); const l = L.similar(S, 'klimmzuege').map((e) => e.id); assert.equal(l.length, 3); assert.ok(l.every((id) => !/klimm/.test(id)) && l.some((id) => /latzug|lat_/.test(id)), l.join()); console.log('ok  Ähnliche Übungen zu Klimmzügen:', l.join(', ')); }
+{ const S = mk(); assert.equal(L.level(S, 0).name, 'Lauch'); assert.equal(L.level(S, 40).name, 'Pumper'); assert.equal(L.level(S, 400).name, 'Markus Rühl'); assert.equal(L.level(S, 9).need, 1);
+  const r = L.rankFor(S, ['brust_oben']).slice(0, 5).map((x) => x.e.id); assert.ok(r.includes('kh_schraegbank'), r.join()); assert.equal(L.rankFor(S, ['brust_oben'])[0].best, 3);
+  const T = L.trophies(L.emptyState()).filter((x) => x.group === 'legende'); assert.equal(T.length, 7); assert.ok(T.filter((x) => x.quote).every((x) => x.who));
+  console.log('ok  Level, Muskelsuche, Legenden:', r.join(', ')); }

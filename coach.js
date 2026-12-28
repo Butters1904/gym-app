@@ -24,6 +24,8 @@ const Coach = {
     const x = setTxt(f.set, f.ex);
     if (f.type === 'record') {
       const lvl = f.pct >= 10 ? 3 : f.pct >= 4 ? 2 : 1;
+      if (lvl >= 2 && /bankdruecken|spoto/.test(f.ex.id) && Math.random() < 0.5) return { lvl, tone: 'gut', head: 'Neuer Rekord', text: `${x}. „Light weight, baby!“, wie Ronnie Coleman sagen würde.` };
+      if (lvl >= 2 && /kreuzheben|sumo|trapbar/.test(f.ex.id) && Math.random() < 0.5) return { lvl, tone: 'gut', head: 'Neuer Rekord', text: `${x}. „Yeah buddy!“ Ronnie Coleman wäre stolz.` };
       return { lvl, tone: 'gut', head: 'Neuer Rekord', text: pick('r' + lvl, {
         1: [`${x}. Respekt, du Maschine.`, `${x}. Sauber. Das war ernst.`, `${x}. Genau so. Weiter.`],
         2: [`Was war das denn bitte? ${x}. Du Maschine!`, `${x}. Hat das jemand gefilmt? Du Tier!`, `${x}. Oh mein Gott, bist du stark geworden!`],
@@ -44,6 +46,7 @@ const Coach = {
     return daily(['Erledigt. Mehr wollte ich nicht hören.', 'Gut. Kein Rekord, aber du warst da.', 'Fertig. Iss was, schlaf, komm wieder.'], S.sessions.length);
   },
   trophy(t) {
+    if (t.quote) return `„${t.quote}“ ${t.who}`;
     if (t.ultra) return 'Die stand nirgends. Die kennt fast keiner. Ich verneige mich, und das mache ich sonst nie.';
     return { 0: 'Du hast es dir vorgenommen und geliefert. So geht das.', 1: pick('t1', ['Bronze. Ein Anfang. Werd nicht bequem.', 'Schön. Jetzt will ich Silber sehen.', 'Verdient. Weiter.']), 2: pick('t2', ['Silber. Langsam nehme ich dich ernst.', 'Das schaffen nicht viele. Respekt.']), 3: pick('t3', ['Gold. Du bist eine Maschine, und das sage ich nicht oft.', 'Gold! Häng dir das an die Wand.']), 4: 'Platin. Ich habe dir nichts mehr beizubringen. Fast nichts.' }[t.stufe];
   },
