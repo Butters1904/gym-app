@@ -354,13 +354,13 @@ function trophies(S) {
 // ---- Training starten und abschließen
 function newSession(S, d, date) {
   const s = { id: uid(), date: date || today(), start: date ? +day(date) : +NOW(), end: null, minutes: null, dayId: d?.id || null, name: d?.name || 'Freies Training', entries: [], cardio: [], whoop: null };
-  (d?.items || []).forEach((i) => s.entries.push(newEntry(S, i.ex, i.sets, i.reps, i.ss)));
+  (d?.items || []).forEach((i) => s.entries.push(newEntry(S, i.ex, i.sets, i.reps, i.ss, i.opt)));
   const plus = !date && S.plusCardio?.date === s.date ? S.plusCardio : null;
   if (plus) s.cardio.push({ type: plus.type, min: null, km: null, goal: plus.min });
   if (d?.cardio) s.cardio.push({ type: d.cardio.type, min: null, km: null, goal: d.cardio.min });
   return s;
 }
-const newEntry = (S, ex, n = 3, reps = 10, ss = false) => ({ ex, n, reps, ss: !!ss, pain: false, sets: Array.from({ length: n }, () => ({ w: null, r: null, warm: false, done: false })) });
+const newEntry = (S, ex, n = 3, reps = 10, ss = false, opt = false) => ({ ex, n, reps, ss: !!ss, ...(opt ? { opt: true } : {}), pain: false, sets: Array.from({ length: n }, () => ({ w: null, r: null, warm: false, done: false })) });
 function closeSession(S, s) {
   s.entries.forEach((e) => { e.sets = e.sets.filter((x) => x.done && x.r > 0); });
   s.entries = s.entries.filter((e) => e.sets.length); s.cardio = s.cardio.filter((c) => c.min > 0);
