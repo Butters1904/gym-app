@@ -408,7 +408,7 @@ function newSession(S, d, date) {
   if (d?.cardio) s.cardio.push({ type: d.cardio.type, min: null, km: null, goal: d.cardio.min });
   return s;
 }
-const newEntry = (S, ex, n = 3, reps = 10, ss = false, opt = false) => ({ ex, n, reps, ss: !!ss, ...(opt ? { opt: true } : {}), pain: false, sets: Array.from({ length: n }, () => ({ w: null, r: null, warm: false, done: false })) });
+const newEntry = (S, ex, n = 3, reps = 10, ss = false, opt = false) => ({ ex, n, reps, ss: !!ss, ...(opt ? { opt: true } : {}), pain: false, sets: [{ w: null, r: null, warm: false, done: false }] });
 function closeSession(S, s) {
   s.entries.forEach((e) => { e.sets = e.sets.filter((x) => x.done && x.r > 0); });
   s.entries = s.entries.filter((e) => e.sets.length); s.cardio = s.cardio.filter((c) => c.min > 0);

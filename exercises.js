@@ -303,7 +303,7 @@ const CARDIO = ['Crosstrainer', 'Stairmaster', 'Laufen draußen', 'Laufband', 'F
 // Vorlagen vom Trainer: [Übung, Sätze, Wiederholungen]
 const D = {
   dv_pull: ['Pull', [['klimmzuege', 3, 8], ['kreuzheben', 3, 5], ['lat_maschine', 3, 10], ['latzug_einarmig', 3, 10], ['rudermaschine', 3, 10], ['kabelrudern', 3, 10, 1], ['rueckenstrecker_rund', 3, 12], ['curls_aufgelegt', 3, 12], ['hammercurls', 3, 12], ['kabelcurls', 2, 12, 1], ['bayesian', 2, 12, 1]]],
-  dv_push: ['Push', [['kh_bankdruecken', 4, 8], ['kh_schraegbank', 3, 10], ['schraegbank_ma', 3, 10, 1], ['kabel_oben', 3, 12], ['butterfly', 3, 12, 1], ['fly_unten_ma', 3, 12, 1], ['brustpresse', 3, 10, 1], ['trizeps_seil', 3, 12], ['trizeps_ueberkopf', 3, 12]]],
+  dv_push: ['Push', [['kh_bankdruecken', 4, 8], ['kh_schraegbank', 3, 10], ['schraegbank_ma', 3, 10, 1], ['kabel_oben', 3, 12], ['butterfly', 3, 12, 1], ['fly_unten_ma', 3, 12, 1], ['brustpresse', 3, 10, 1], ['trizeps_seil', 3, 12], ['trizeps_ueberkopf', 3, 12], ['dips_trizeps', 3, 10, 1]]],
   dv_beine: ['Beine', [['hackenschmidt', 4, 8], ['beinpresse', 3, 10, 1], ['beinstrecker', 3, 12], ['beinbeuger', 3, 12], ['split_kh', 3, 10], ['wadenheben', 4, 15], ['wadenheben_sitz', 4, 15, 1], ['ab_wheel', 3, 10], ['beinheben', 3, 12], ['kabel_crunches', 3, 15]]],
   dv_ok: ['Oberkörper', [['kh_schulterdruecken', 3, 10], ['seitheben', 4, 15], ['butterfly_reverse', 3, 15], ['kh_schraegbank', 3, 10], ['kabelrudern', 3, 10]]],
   push: ['Push', [['bankdruecken', 4, 8], ['kh_schulterdruecken', 3, 10], ['kh_schraegbank', 3, 10], ['seitheben', 4, 15], ['trizeps_kabel', 3, 12]]],
