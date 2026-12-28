@@ -289,6 +289,10 @@ const CARDIO = ['Crosstrainer', 'Stairmaster', 'Laufen draußen', 'Laufband', 'F
 
 // Vorlagen vom Trainer: [Übung, Sätze, Wiederholungen]
 const D = {
+  dv_pull: ['Pull', [['klimmzuege', 3, 8], ['lh_rudern', 4, 8], ['latzug_einarmig', 3, 10], ['face_pulls', 3, 15], ['bizepscurls', 3, 12], ['hammercurls', 3, 12]]],
+  dv_push: ['Push', [['bankdruecken', 4, 8], ['schraegbank_ma', 3, 10], ['butterfly', 3, 12], ['trizeps_seil', 3, 12], ['trizeps_ueberkopf', 3, 12]]],
+  dv_beine: ['Beine', [['kreuzheben', 3, 5], ['beinpresse', 3, 10], ['ausfallschritte', 3, 10], ['beinbeuger', 3, 12], ['wadenheben', 4, 15], ['beinheben', 3, 12], ['kabel_crunches', 3, 15]]],
+  dv_ok: ['Oberkörper', [['kh_schulterdruecken', 3, 10], ['seitheben', 4, 15], ['butterfly_reverse', 3, 15], ['kh_schraegbank', 3, 10], ['kabelrudern', 3, 10]]],
   push: ['Push', [['bankdruecken', 4, 8], ['kh_schulterdruecken', 3, 10], ['kh_schraegbank', 3, 10], ['seitheben', 4, 15], ['trizeps_kabel', 3, 12]]],
   pull: ['Pull', [['kreuzheben', 3, 5], ['klimmzuege', 3, 8], ['lh_rudern', 3, 8], ['latzug_einarmig', 3, 10], ['face_pulls', 3, 15], ['bizepscurls', 3, 12]]],
   beine: ['Beine', [['kniebeuge', 4, 8], ['rdl', 3, 10], ['beinpresse', 3, 12], ['beinbeuger', 3, 12], ['wadenheben', 4, 15], ['beinheben', 3, 12]]],
@@ -315,7 +319,8 @@ const TEMPLATES = {
   3: [{ name: 'Push, Pull, Beine', why: 'Drücken, ziehen, Beine. Jeder Tag hat seinen Schwerpunkt.', days: PPL },
     { name: 'Ganzkörper', why: 'Jeder Muskel kommt öfter pro Woche dran.', days: ['gk1', 'gk2', 'gk3'] },
     { name: 'Oben, unten, alles', why: 'Oberkörper, Unterkörper und einmal der ganze Körper.', days: ['ok1', 'uk1', 'gk2'] }],
-  4: [{ name: 'Push, Pull, Beine', why: 'Drei Tage im Wechsel, viermal pro Woche. Nach Beine geht es mit Push weiter.', days: PPL },
+  4: [{ name: 'PPL plus Oberkörper', why: 'Dein Plan, der Reihe nach Pull, Push, Beine, Oberkörper: ohne Kniebeuge, Kreuzheben am Beintag, Schulter mit eigenem Tag. Brust und Rücken zweimal pro Woche.', days: ['dv_pull', 'dv_push', 'dv_beine', 'dv_ok'] },
+    { name: 'Push, Pull, Beine', why: 'Drei Tage im Wechsel, viermal pro Woche. Nach Beine geht es mit Push weiter.', days: PPL },
     { name: 'Oberkörper, Unterkörper', why: 'Jeder Muskel zweimal pro Woche.', days: ['ok1', 'uk1', 'ok2', 'uk2'] },
     { name: 'Vierer-Split', why: 'Ein bis zwei Muskeln pro Tag, dafür gründlich.', days: ['brust_tri', 'ruecken_bi', 'beine', 'schultern_bauch'] }],
   5: [{ name: 'Push, Pull, Beine', why: 'Drei Tage im Wechsel, fünfmal pro Woche.', days: PPL },
