@@ -51,6 +51,13 @@ const Coach = {
     if (sec > z.max + 60) return { tone: 'hart', head: `${t} Pause`, text: h ? pick('pl', ['Bis fünf Minuten ist alles gut. Danach wird nur noch die Hantel kalt.', 'Lange Pause ist erlaubt. Das hier war ein Urlaub.']) : pick('pi', [`${t} für ${ex.name}? Das ist kein Training, das ist ein Kaffeekränzchen.`, 'Bei der Übung reichen zwei Minuten. Der Rest ist Quatschen.']) };
     return null;
   },
+  // Kommentar zur Reserve (nur mit dem Schalter im Profil): 0 = nichts ging mehr, 3 = drei oder mehr
+  reserve(rir, ex, letzter) {
+    if (rir >= 3) return { tone: 'hart', head: 'Drei oder mehr übrig', text: pick('re3', ['Dann war das Aufwärmen. Leg Gewicht drauf.', 'Und warum hast du dann aufgehört? Nächstes Mal schwerer.']) };
+    if (heavy(ex)) return rir === 0 ? { tone: 'hart', head: 'Alles rausgeholt', text: pick('reh', ['Ego-Tag, was? Einmal ist in Ordnung. Sonst lässt du bei schweren Übungen eine oder zwei drin.', 'Mutig. Bei schweren Übungen reicht mir knapp davor.']) } : { tone: 'ok', head: `${rir === 1 ? 'Eine' : 'Zwei'} übrig`, text: 'Genau richtig für eine schwere Übung.' };
+    if (rir === 0) return { tone: 'ok', head: 'Alles rausgeholt', text: pick('re0', ['So will ich das sehen.', 'Nichts übrig. Sauber.']) };
+    return letzter && rir === 2 ? { tone: 'hart', head: 'Zwei übrig', text: 'Im letzten Satz einer kleinen Übung darfst du bis zum Ende gehen.' } : { tone: 'ok', head: `${rir === 1 ? 'Eine' : 'Zwei'} übrig`, text: 'Passt. Knapp davor reicht.' };
+  },
   restVerdict(l) {
     const hv = mean(l.filter((x) => x.heavy).map((x) => x.sec)), is = mean(l.filter((x) => !x.heavy).map((x) => x.sec));
     if (hv && hv < 120) return `Bei schweren Übungen nur ${mmss(Math.round(hv))}. Nimm dir zwei bis fünf Minuten, dann schaffst du mehr.`;

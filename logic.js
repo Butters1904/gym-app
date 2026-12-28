@@ -15,7 +15,7 @@ const today = () => iso(NOW());
 function emptyState() {
   return {
     schema: SCHEMA, onboarded: false,
-    profile: { name: '' }, settings: { timer: false, timerSec: 120 },
+    profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false },
     custom: {}, meta: {}, plans: [], planId: null, goalLog: [],
     sessions: [], active: null, pauses: [], weights: [], goals: [], seen: {}, nextDayId: null, lastBackup: null, firstUse: today(),
     recovery: [] // Platz für Whoop: { date, score, quelle }
@@ -37,7 +37,7 @@ function normalize(raw) {
   s.plans.forEach((p) => { p.perWeek = num(p.perWeek) >= 1 ? Math.min(7, Math.round(num(p.perWeek))) : null; p.days = arr(p.days); p.days.forEach((d) => { d.items = arr(d.items); }); });
   const fixSession = (x) => {
     x.entries = arr(x.entries); x.cardio = arr(x.cardio);
-    x.entries.forEach((e) => { e.sets = arr(e.sets).map((t) => ({ ...t, w: num(t.w), r: num(t.r), warm: !!t.warm, done: !!t.done })); });
+    x.entries.forEach((e) => { e.sets = arr(e.sets).map((t) => ({ ...t, w: num(t.w), r: num(t.r), warm: !!t.warm, done: !!t.done, ...(t.rir != null ? { rir: Math.min(3, Math.max(0, Math.round(num(t.rir)) || 0)) } : {}) })); });
     return x;
   };
   s.sessions = s.sessions.filter((x) => /^\d{4}-\d\d-\d\d$/.test(x.date)).map(fixSession);

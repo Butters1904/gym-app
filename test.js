@@ -1,7 +1,7 @@
 // Prüft die Rechenlogik: node test.js
 const fs = require('fs'), assert = require('assert');
 const src = ['muscles', 'exercises', 'logic', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
-const L = new Function(src + '\nreturn {emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
+const L = new Function(src + '\nreturn {getEx,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok  ' + name); };
 const mk = (goal = 3) => { const S = L.emptyState(); S.plans = [{ id: 'p', name: 'P', days: Array.from({ length: goal }, (_, i) => ({ id: 'd' + i, name: 'T' + i, items: [{ ex: 'bankdruecken', sets: 3, reps: 8 }] })) }]; S.planId = 'p'; S.goalLog = [{ from: '2026-01-05', goal }]; return S; };
 let k = 0; const add = (S, date, sets, ex = 'bankdruecken', dayId = 'd0') => { const s = { id: 's' + k++, date, start: +new Date(date + 'T12:00'), dayId, name: '', minutes: 60, entries: [{ ex, n: 3, reps: 8, sets: sets.map(([w, r, warm]) => ({ w, r, warm: !!warm, done: true })) }], cardio: [] }; S.sessions.push(s); return s; };
@@ -56,4 +56,11 @@ console.log(`${n} Prüfungen bestanden`);
   s.entries[0].sets[0].warm = true; assert.equal(L.rests(S, [s]).length, 0); s.entries[0].sets[0].warm = false; s.entries[0].ss = true; assert.equal(L.rests(S, [s]).length, 0);
   for (const [id, w] of [['bankdruecken', 1], ['kreuzheben', 1], ['latzug', 1], ['schulterdruecken', 1], ['kniebeuge', 1], ['bizepscurls', 0], ['hammercurls', 0], ['seitheben', 0], ['butterfly', 0], ['beinstrecker', 0], ['trizeps_kabel', 0], ['wadenheben', 0]]) assert.equal(L.heavy(L.LIB[id]), !!w, id);
   console.log('ok  Pausen werden aus den Haken berechnet');
+}
+{ // Reserve
+  const S = mk(); assert.equal(S.settings.reserve, false); const s = add(S, '2026-01-10', [[80, 8], [80, 8]]); s.entries[0].sets[0].rir = 2;
+  const N = L.normalize(JSON.parse(JSON.stringify(S))); assert.equal(N.sessions.at(-1).entries[0].sets[0].rir, 2); assert.ok(!('rir' in N.sessions.at(-1).entries[0].sets[1]));
+  for (const id of ['kreuzheben', 'bizepscurls']) for (const r of [0, 1, 2, 3]) for (const z of [true, false]) assert.ok(L.Coach.reserve(r, L.getEx(S, id), z).text);
+  assert.equal(L.Coach.reserve(0, L.getEx(S, 'kreuzheben'), true).tone, 'hart'); assert.equal(L.Coach.reserve(0, L.getEx(S, 'bizepscurls'), true).tone, 'ok');
+  console.log('ok  Reserve: standardmäßig aus, bleibt in der Sicherung, Trainer unterscheidet schwer und klein');
 }
