@@ -199,6 +199,7 @@ const LIB_RAW = {
   trapbar: ['Kreuzheben mit der Trap-Bar', 'lh', ['quads_m', 'quads_a', 'quads_i', 'po'], ['unterer', 'beinbeuger', 'trapez', 'unterarm_i'], ['lat_u', 'trapez_m', 'adduktoren', 'bauch_o']],
   kh_kreuzheben: ['Kreuzheben mit Kurzhanteln', 'kh', ['po', 'unterer'], ['beinbeuger', 'quads_m', 'quads_a', 'quads_i', 'unterarm_i'], ['trapez', 'trapez_m', 'adduktoren']],
   good_mornings: ['Good Mornings', 'lh', ['beinbeuger', 'unterer'], ['po'], ['adduktoren', 'bauch_o']],
+  rueckenstrecker_rund: ['Rückenstrecker 45 Grad, Rücken rund', 'kg', ['unterer'], ['po', 'beinbeuger'], ['trapez_m', 'rauten']],
   rueckenstrecker_ma: ['Rückenstrecker an der Maschine', 'ma', ['unterer'], ['po'], ['beinbeuger']],
   reverse_hypers: ['Reverse Hyperextensions', 'ma', ['po', 'unterer'], ['beinbeuger'], []],
   superman: ['Superman', 'kg', ['unterer'], ['po'], ['trapez_u', 'schulter_h', 'beinbeuger']],
@@ -289,7 +290,7 @@ const CARDIO = ['Crosstrainer', 'Stairmaster', 'Laufen draußen', 'Laufband', 'F
 
 // Vorlagen vom Trainer: [Übung, Sätze, Wiederholungen]
 const D = {
-  dv_pull: ['Pull', [['klimmzuege', 3, 8], ['lh_rudern', 4, 8], ['latzug_einarmig', 3, 10], ['face_pulls', 3, 15], ['bizepscurls', 3, 12], ['hammercurls', 3, 12]]],
+  dv_pull: ['Pull', [['klimmzuege', 3, 8], ['lh_rudern', 4, 8], ['latzug_einarmig', 3, 10], ['face_pulls', 3, 15], ['bizepscurls', 3, 12], ['hammercurls', 3, 12], ['rueckenstrecker_rund', 3, 12]]],
   dv_push: ['Push', [['bankdruecken', 4, 8], ['schraegbank_ma', 3, 10], ['butterfly', 3, 12], ['trizeps_seil', 3, 12], ['trizeps_ueberkopf', 3, 12]]],
   dv_beine: ['Beine', [['kreuzheben', 3, 5], ['beinpresse', 3, 10], ['ausfallschritte', 3, 10], ['beinbeuger', 3, 12], ['wadenheben', 4, 15], ['beinheben', 3, 12], ['kabel_crunches', 3, 15]]],
   dv_ok: ['Oberkörper', [['kh_schulterdruecken', 3, 10], ['seitheben', 4, 15], ['butterfly_reverse', 3, 15], ['kh_schraegbank', 3, 10], ['kabelrudern', 3, 10]]],
