@@ -93,3 +93,4 @@ console.log(`${n} Prüfungen bestanden`);
   const T = L.trophies(L.emptyState()); assert.equal(new Set(T.map((x) => x.name)).size, T.length); assert.equal(new Set(T.map((x) => x.icon)).size, T.length); assert.equal(T.filter((x) => x.date).length, 0); console.log('ok ', T.length, 'Trophäen, jede mit eigenem Symbol');
 }
 { const miss = Object.keys(L.LIB).filter((id) => !L.HOW[id] || L.HOW[id].length < 15), extra = Object.keys(L.HOW).filter((id) => !L.LIB[id]); assert.deepEqual([miss, extra], [[], []]); console.log('ok  Jede Übung hat eine Beschreibung'); }
+{ const S = mk(); S.sessions = []; const s = add(S, '2026-03-01', [[0, 10], [10, 5]]); s.entries[0].ex = 'dips'; assert.equal(L.volume(S, s), 50); S.weights = [{ date: '2026-02-01', kg: 80 }]; assert.equal(L.volume(S, s), 80 * 10 + 90 * 5); console.log('ok  Körpergewicht zählt bei Dips und Klimmzügen mit'); }

@@ -154,8 +154,10 @@ function records(S) {
 const bestSet = (S, id) => topOf(history(S, id).flatMap((h) => h.sets), MIN_REPS);
 
 // ---- Statistik
-const entryVolume = (S, e) => getEx(S, e.ex).zeit ? 0 : workSets(e).reduce((a, s) => a + (s.w || 0) * s.r, 0) * (getEx(S, e.ex).perSide ? 2 : 1);
-const volume = (S, x) => x.entries.reduce((a, e) => a + entryVolume(S, e), 0);
+// Bei Körpergewichtsübungen zählt dein eingetragenes Körpergewicht mit, plus Zusatzgewicht
+const bodyKg = (S, date) => { const l = S.weights.filter((x) => num(x.kg)).sort((p, q) => (p.date < q.date ? -1 : 1)); return num((l.filter((x) => x.date <= date).pop() || l[0])?.kg) || 0; };
+const entryVolume = (S, e, date = today()) => { const ex = getEx(S, e.ex); if (ex.zeit) return 0; const b = ex.eq === 'kg' ? bodyKg(S, date) : 0; return workSets(e).reduce((a, s) => a + (b + (s.w || 0)) * s.r, 0) * (ex.perSide ? 2 : 1); };
+const volume = (S, x) => x.entries.reduce((a, e) => a + entryVolume(S, e, x.date), 0);
 function period(kind, offset = 0, ref = today()) {
   const d = day(ref);
   if (kind === 'week') { const from = addDays(weekStart(ref), offset * 7); return { kind, from, to: addDays(from, 6) }; }

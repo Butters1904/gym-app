@@ -1,4 +1,4 @@
-const VERSION = '1.7.2';
+const VERSION = '1.7.4';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let S = emptyState();
@@ -229,14 +229,17 @@ const views = {
     const ex = getEx(S, v.id), h = history(S, v.id), b = bestSet(S, v.id), bw = ex.eq === 'kg' && !h.some((x) => x.top.w), photo = Store.photos['ex_' + v.id], note = S.meta[v.id]?.note || '';
     return `${headBack(esc(ex.name), S.custom[v.id] ? `<button class="link" data-a="go" data-v="eigene" data-id="${esc(v.id)}">Ändern</button>` : '')}
       ${photo ? `<button style="width:100%;margin-top:12px" data-a="photo" data-key="ex_${esc(v.id)}"><img class="shot" src="${photo}" alt="Foto vom Gerät"></button>` : ''}
-      <div class="pn row between" style="padding:12px 8px 12px 16px"><div class="grow"><div class="mu sm">Bestleistung</div><div style="font-size:24px;line-height:30px;font-weight:800">${b ? exTxt(b, ex).replace(/Wiederholung(en)?/, 'Wdh.') : 'Noch keine'}</div><div class="mu sm" style="margin-top:4px">${EQUIP[ex.eq]}${ex.perSide ? ', Gewicht pro Seite' : ''}</div>${legend(hits([ex]))}</div><button data-a="sheet" data-v="muskeln" data-id="${esc(v.id)}" aria-label="Muskeln groß ansehen">${fig(hitCol([ex]), 178)}</button></div>
+      <div class="pn row between" style="padding:12px 8px 12px 16px"><div class="grow"><div class="mu sm">Bestleistung</div><div style="font-size:24px;line-height:30px;font-weight:800">${b ? exTxt(b, ex).replace(/Wiederholung(en)?/, 'Wdh.') : 'Noch keine'}</div>${h.length ? `<div class="sm" style="margin-top:2px">Zuletzt: <b>${exTxt(h[h.length - 1].top, ex)}</b></div>` : ''}<div class="mu sm" style="margin-top:4px">${EQUIP[ex.eq]}${ex.perSide ? ', Gewicht pro Seite' : ''}</div>${legend(hits([ex]))}</div><button data-a="sheet" data-v="muskeln" data-id="${esc(v.id)}" aria-label="Muskeln groß ansehen">${fig(hitCol([ex]), 178)}</button></div>
       ${stuckNow(v.id) ? tipChip(v.id, stuckNow(v.id)) : ''}
       ${HOW[v.id] ? `<div class="pn how"><h3>So geht's</h3><p style="margin-top:6px">${esc(HOW[v.id])}</p></div>` : ''}
       <div class="pn"><h3>Schwerster Satz</h3>${chart('ex', (k) => line(h.map((x) => ({ date: x.session.date, v: bw ? x.top.r : x.top.w || 0, t: x.top })), (n, p) => (p ? exTxt(p.t, ex) : fmt(n) + (bw ? (ex.zeit ? ' Sek.' : ' Wdh.') : ' kg')), k))}</div>
       ${(() => { const l = rests(S, S.sessions).filter((x) => x.ex === v.id).slice(-12); return l.length ? `<div class="pn row between"><span><b class="b">Pause im Schnitt</b><span class="mu sm" style="display:block">Empfohlen ${heavy(ex) ? '2 bis 5' : '1:30 bis 3'} Minuten</span></span><b style="font-size:20px">${mmss(Math.round(mean(l.map((x) => x.sec))))}</b></div>` : ''; })()}
       ${(() => { const l = sorted(S).flatMap((x) => x.entries.filter((e) => e.ex === v.id).flatMap(workSets)).filter((x) => x.rir != null).slice(-12); return l.length ? `<div class="pn row between"><span><b class="b">Reserve im Schnitt</b><span class="mu sm" style="display:block">Letzte ${pl(l.length, 'Satz', 'Sätze')}, gut sind ${heavy(ex) ? '1 bis 2' : '0 bis 2'}</span></span><b style="font-size:20px">${fmt(Math.round(mean(l.map((x) => x.rir)) * 10) / 10)}</b></div>` : ''; })()}
       <label for="note">Notiz</label><textarea id="note" placeholder="Zum Beispiel: Sitz auf Stufe 4" data-i="note" data-id="${esc(v.id)}">${esc(note)}</textarea>
-      <div class="row between" style="margin-top:14px"><span class="b">Steigerung</span><div class="chips">${[1, 1.25, 2, 2.5, 5].map((n) => `<button style="padding:0 11px" data-a="inc" data-n="${n}" ${press(ex.inc === n)}>${fmt(n)}</button>`).join('')}</div></div>
+      <button class="btn pri" style="margin-top:12px" data-a="logEx" data-id="${esc(v.id)}">${ic('plus', 20)}${S.active ? 'Ins laufende Training' : 'Jetzt Sätze eintragen'}</button>
+      <div class="pn"><h3>Plus und Minus im Training</h3><p class="mu sm" style="margin-top:4px">${ex.eq === 'kg' ? 'Gilt fürs Zusatzgewicht. Dein Körpergewicht rechnet die App selbst dazu, wenn du es unter Verlauf, Körpergewicht einträgst.' : ex.perSide ? 'So viel kommt pro Tippen dazu, pro Hand oder Seite.' : 'So viel kommt pro Tippen dazu oder weg.'}</p>
+        <div class="row" style="gap:8px;margin-top:10px"><span class="pmprev">− ${fmt(ex.inc)} kg</span><span class="pmprev">+ ${fmt(ex.inc)} kg</span></div>
+        <div class="chips" style="margin-top:10px">${[1, 1.25, 2, 2.5, 5].map((n) => `<button style="padding:0 11px" data-a="inc" data-n="${n}" ${press(ex.inc === n)}>${fmt(n)} kg</button>`).join('')}</div></div>
       <div class="btns">${photo ? '' : `<button class="btn out" data-a="photo" data-key="ex_${esc(v.id)}">${ic('cam', 20)}Foto</button>`}<button class="btn out" data-a="sheet" data-v="ziel" data-ex="${esc(v.id)}">Ziel setzen</button></div>
       ${h.length ? `<h3 style="margin-top:22px">Letzte Male</h3>${h.slice(-12).reverse().map((x) => `<button class="li" data-a="editS" data-id="${x.session.id}"><span class="mu" style="min-width:64px">${dShort(x.session.date)}</span><span class="grow b sm">${x.sets.map((s) => (s.w ? fmt(s.w) + ' × ' : '') + s.r).join(', ')}</span></button>`).join('')}` : ''}`;
   },
@@ -505,6 +508,7 @@ const A = {
   week: (d) => { ui.week = !!d.v; render(); },
   recap: (d) => { const p = period(d.k, +d.o); S.seen[d.k + p.from] = 1; save(); ui.period = { kind: d.k, off: +d.o }; ui.tab = 'verlauf'; render(false); },
   pickDay: () => openSheet('tage'), setDay: (d) => { S.nextDayId = d.id; save(); closeSheet(); render(); },
+  logEx: (d) => { const fresh = !S.active; S.active ??= newSession(S, null); const s = S.active; let i = s.entries.findIndex((e) => e.ex === d.id); if (i < 0) { s.entries.push(newEntry(S, d.id, 3, firstReps(d.id, s.entries))); i = s.entries.length - 1; } ui.openGroup = groups(s).findIndex((g) => g.includes(i)); save(); ui.stack = [{ v: 'training' }]; render(false); if (fresh) toast('Freies Training gestartet. Gewicht vom letzten Mal steht schon drin.'); },
   begin: () => { S.active = newSession(S, nextDay(S)); ui.openGroup = 0; save(); push({ v: 'training' }); }, free: () => { S.active ??= newSession(S, null); save(); push({ v: 'training' }); },
   resume: () => push({ v: 'training' }),
   pause: (d) => { S.pauses.push({ from: today(), to: null, grund: d.v }); save(); closeSheet(); render(); }, fit: () => { const p = activePause(S); p.to = today(); save(); render(); toast('Willkommen zurück. Heute ohne Rekordjagd.'); },
