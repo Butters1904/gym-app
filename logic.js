@@ -237,11 +237,24 @@ function stagnant(S, from, to) {
   const ids = [...new Set(S.sessions.filter((x) => x.date >= from && x.date <= to).flatMap((x) => x.entries.map((e) => e.ex)))];
   return ids.filter((id) => plateau(S, id, null, to).n >= STUCK);
 }
-// Ähnliche Übungen: Überschneidung der getroffenen Muskeln, gleicher Hauptbereich zählt extra
+// Ähnliche Übungen an einem ANDEREN Gerät: hilft, wenn Stange, Kabel oder Maschine besetzt sind.
+// Gerät: Klimmzugstange, Barren, Kabelturm, Langhantel, Kurzhanteln, Boden oder die jeweilige Maschine.
+function station(e) {
+  if (e.eq === 'ka') return 'kabel';
+  if (e.eq === 'lh' || e.eq === 'kh') return e.eq;
+  if (e.eq === 'ma') return 'ma:' + e.name.toLowerCase().replace(/ (einarmig|einbeinig)|,.*| \(.*/g, '').replace(/^(curls|rudern|latzug|seitheben|wadenheben|butterfly) .*/, '$1');
+  if (/klimmz|chin|toes_to_bar|dead_hang|scapula_klimm|seitheben_hang|^knieheben$/.test(e.id)) return 'stange';
+  if (/dips|knieheben_stuetz|^beinheben$|l_sit/.test(e.id)) return 'barren';
+  return 'boden';
+}
 function similar(S, id, skip = [], n = 3) {
-  const ex = getEx(S, id), h = hits([ex]), main = areaOf(ex.prim[0]);
-  const score = (e) => { const g = hits([e]), ks = new Set([...Object.keys(h), ...Object.keys(g)]); let lo = 0, hi = 0; ks.forEach((k) => { lo += Math.min(h[k] || 0, g[k] || 0); hi += Math.max(h[k] || 0, g[k] || 0); }); return (hi ? lo / hi : 0) + (areaOf(e.prim[0]) === main ? 0.25 : 0) + (e.prim.some((m) => ex.prim.includes(m)) ? 0.25 : 0) + (e.eq === ex.eq ? 0.1 : 0) - (!!e.zeit !== !!ex.zeit ? 1 : 0); };
-  return [...Object.values(S.custom).filter((e) => !e.gone), ...Object.values(LIB)].filter((e) => e.id !== id && !skip.includes(e.id)).map((e) => ({ e, s: score(e) })).sort((p, q) => q.s - p.s).slice(0, n).map((x) => x.e);
+  const ex = getEx(S, id), h = hits([ex]), main = areaOf(ex.prim[0]), home = station(ex);
+  const score = (e) => { const g = hits([e]), ks = new Set([...Object.keys(h), ...Object.keys(g)]); let lo = 0, hi = 0; ks.forEach((k) => { lo += Math.min(h[k] || 0, g[k] || 0); hi += Math.max(h[k] || 0, g[k] || 0); }); return (hi ? lo / hi : 0) + (areaOf(e.prim[0]) === main ? 0.25 : 0) + (e.prim.some((m) => ex.prim.includes(m)) ? 0.25 : 0) - (!!e.zeit !== !!ex.zeit ? 1 : 0); };
+  const all = [...Object.values(S.custom).filter((e) => !e.gone), ...Object.values(LIB)].filter((e) => e.id !== id && !skip.includes(e.id) && station(e) !== home).map((e) => ({ e, s: score(e), st: station(e) })).sort((p, q) => q.s - p.s);
+  const out = [], used = new Set();
+  for (const x of all) { if (out.length >= n) break; if (!used.has(x.st)) { out.push(x.e); used.add(x.st); } }
+  for (const x of all) { if (out.length >= n) break; if (!out.includes(x.e)) out.push(x.e); }
+  return out;
 }
 // Wie stark ein Muskel getroffen wird: 3 = voll, 2 = halb, 1 = leicht. Bei mehreren Übungen zählt der stärkste Reiz.
 function hits(exs) { const h = {}; exs.forEach((e) => [[e.ter || [], 1], [e.sec, 2], [e.prim, 3]].forEach(([l, v]) => l.forEach((m) => (h[m] = Math.max(h[m] || 0, v))))); return h; }
