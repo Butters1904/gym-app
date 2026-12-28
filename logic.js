@@ -237,6 +237,12 @@ function stagnant(S, from, to) {
   const ids = [...new Set(S.sessions.filter((x) => x.date >= from && x.date <= to).flatMap((x) => x.entries.map((e) => e.ex)))];
   return ids.filter((id) => plateau(S, id, null, to).n >= STUCK);
 }
+// Ähnliche Übungen: Überschneidung der getroffenen Muskeln, gleicher Hauptbereich zählt extra
+function similar(S, id, skip = [], n = 3) {
+  const ex = getEx(S, id), h = hits([ex]), main = areaOf(ex.prim[0]);
+  const score = (e) => { const g = hits([e]), ks = new Set([...Object.keys(h), ...Object.keys(g)]); let lo = 0, hi = 0; ks.forEach((k) => { lo += Math.min(h[k] || 0, g[k] || 0); hi += Math.max(h[k] || 0, g[k] || 0); }); return (hi ? lo / hi : 0) + (areaOf(e.prim[0]) === main ? 0.25 : 0) + (e.prim.some((m) => ex.prim.includes(m)) ? 0.25 : 0) + (e.eq === ex.eq ? 0.1 : 0) - (!!e.zeit !== !!ex.zeit ? 1 : 0); };
+  return [...Object.values(S.custom).filter((e) => !e.gone), ...Object.values(LIB)].filter((e) => e.id !== id && !skip.includes(e.id)).map((e) => ({ e, s: score(e) })).sort((p, q) => q.s - p.s).slice(0, n).map((x) => x.e);
+}
 // Wie stark ein Muskel getroffen wird: 3 = voll, 2 = halb, 1 = leicht. Bei mehreren Übungen zählt der stärkste Reiz.
 function hits(exs) { const h = {}; exs.forEach((e) => [[e.ter || [], 1], [e.sec, 2], [e.prim, 3]].forEach(([l, v]) => l.forEach((m) => (h[m] = Math.max(h[m] || 0, v))))); return h; }
 // Sätze pro Bereich, z. B. Rücken: zählt pro Übung nur den am stärksten getroffenen Muskel des Bereichs
