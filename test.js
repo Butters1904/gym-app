@@ -1,7 +1,7 @@
 // Prüft die Rechenlogik: node test.js
 const fs = require('fs'), assert = require('assert');
-const src = ['muscles', 'exercises', 'logic', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
-const L = new Function(src + '\nreturn {planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
+const src = ['muscles', 'exercises', 'howto', 'logic', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
+const L = new Function(src + '\nreturn {HOW,planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok  ' + name); };
 const mk = (goal = 3) => { const S = L.emptyState(); S.plans = [{ id: 'p', name: 'P', days: Array.from({ length: goal }, (_, i) => ({ id: 'd' + i, name: 'T' + i, items: [{ ex: 'bankdruecken', sets: 3, reps: 8 }] })) }]; S.planId = 'p'; S.goalLog = [{ from: '2026-01-05', goal }]; return S; };
 let k = 0; const add = (S, date, sets, ex = 'bankdruecken', dayId = 'd0') => { const s = { id: 's' + k++, date, start: +new Date(date + 'T12:00'), dayId, name: '', minutes: 60, entries: [{ ex, n: 3, reps: 8, sets: sets.map(([w, r, warm]) => ({ w, r, warm: !!warm, done: true })) }], cardio: [] }; S.sessions.push(s); return s; };
@@ -92,3 +92,4 @@ console.log(`${n} Prüfungen bestanden`);
   const U = (x) => L.trophies(x).find((q) => q.id === 'u_cardio'); assert.equal(U(S).have, 1); S.sessions.find((x) => x.id === 'u061').cardio[0].min = 125; assert.equal(U(S).date, '2026-07-10'); assert.equal(U(S).stufe, 4); assert.equal(L.trophies(S).filter((q) => q.ultra).length, 3); add(S, '2026-12-20', [[180, 2]]).entries[0].ex = 'kniebeuge'; assert.ok(!L.trophies(S).find((q) => q.id === 'u_total').have); add(S, '2026-12-21', [[220, 1]]).entries[0].ex = 'kreuzheben'; assert.equal(L.trophies(S).find((q) => q.id === 'u_total').date, '2026-12-21');
   const T = L.trophies(L.emptyState()); assert.equal(new Set(T.map((x) => x.name)).size, T.length); assert.equal(new Set(T.map((x) => x.icon)).size, T.length); assert.equal(T.filter((x) => x.date).length, 0); console.log('ok ', T.length, 'Trophäen, jede mit eigenem Symbol');
 }
+{ const miss = Object.keys(L.LIB).filter((id) => !L.HOW[id] || L.HOW[id].length < 15), extra = Object.keys(L.HOW).filter((id) => !L.LIB[id]); assert.deepEqual([miss, extra], [[], []]); console.log('ok  Jede Übung hat eine Beschreibung'); }
