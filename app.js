@@ -1,4 +1,4 @@
-const VERSION = '1.7.9';
+const VERSION = '1.8.0';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let S = emptyState();
@@ -99,7 +99,7 @@ function line(pts, unit, sel) {
   const W = 320, H = 120, vs = pts.map((p) => p.v), lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.15 || hi * 0.05 || 1, a = lo - pad, b = hi + pad, t0 = +day(pts[0].date), t1 = +day(pts[pts.length - 1].date) || t0 + 1;
   const X = (p, i) => 6 + (t1 > t0 ? (+day(p.date) - t0) / (t1 - t0) : i / (pts.length - 1)) * (W - 12), Y = (v) => H - ((v - a) / (b - a)) * H, cur = sel ?? pts.length - 1, p = pts[cur];
   const xs = pts.map(X);
-  return `<div data-chart="line"><div class="sm"><span class="mu">${dShort(p.date)}</span> <b class="b">${unit(p.v, p)}</b></div><svg class="chart" viewBox="0 0 ${W} ${H + 22}" role="img" aria-label="Verlauf"><path d="M0 ${Y(hi)}H${W}M0 ${Y(lo)}H${W}" stroke="#3D4248"/><path d="${pts.map((q, i) => `${i ? 'L' : 'M'}${xs[i].toFixed(1)} ${Y(q.v).toFixed(1)}`).join('')}" fill="none" stroke="#EB2833" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${xs[cur]}" cy="${Y(p.v)}" r="5" fill="#EB2833" stroke="#2B2F34" stroke-width="2"/><text x="0" y="${H + 17}">${dShort(pts[0].date)}</text><text x="${W}" y="${H + 17}" text-anchor="end">${dShort(pts[pts.length - 1].date)}</text>${pts.map((q, i) => { const l = i ? (xs[i - 1] + xs[i]) / 2 : 0, r = i < pts.length - 1 ? (xs[i] + xs[i + 1]) / 2 : W; return `<rect data-a="bar" data-k="${i}" x="${l}" y="0" width="${Math.max(1, r - l)}" height="${H + 20}" fill="transparent"/>`; }).join('')}</svg></div>`;
+  return `<div data-chart="line"><div class="sm"><span class="mu">${p.lab || dShort(p.date)}</span> <b class="b">${unit(p.v, p)}</b></div><svg class="chart" viewBox="0 0 ${W} ${H + 22}" role="img" aria-label="Verlauf"><path d="M0 ${Y(hi)}H${W}M0 ${Y(lo)}H${W}" stroke="#3D4248"/><path d="${pts.map((q, i) => `${i ? 'L' : 'M'}${xs[i].toFixed(1)} ${Y(q.v).toFixed(1)}`).join('')}" fill="none" stroke="#EB2833" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${xs[cur]}" cy="${Y(p.v)}" r="5" fill="#EB2833" stroke="#2B2F34" stroke-width="2"/><text x="0" y="${H + 17}">${dShort(pts[0].date)}</text><text x="${W}" y="${H + 17}" text-anchor="end">${dShort(pts[pts.length - 1].date)}</text>${pts.map((q, i) => { const l = i ? (xs[i - 1] + xs[i]) / 2 : 0, r = i < pts.length - 1 ? (xs[i] + xs[i + 1]) / 2 : W; return `<rect data-a="bar" data-k="${i}" x="${l}" y="0" width="${Math.max(1, r - l)}" height="${H + 20}" fill="transparent"/>`; }).join('')}</svg></div>`;
 }
 const charts = {}; // merkt sich, wie ein Diagramm nach Antippen neu gezeichnet wird
 const chart = (id, draw) => { charts[id] = draw; return `<div data-cid="${id}">${draw()}</div>`; };
@@ -160,12 +160,12 @@ const views = {
     const series = kind === 'year' ? Array.from({ length: 12 }, (_, i) => { const q = { from: `${p.from.slice(0, 4)}-${pad(i + 1)}-01`, to: `${p.from.slice(0, 4)}-${pad(i + 1)}-31` }; return { l: MONTHS[i].slice(0, 1), long: MONTHS[i], v: stats(S, q).volume }; })
       : Array.from({ length: kind === 'week' ? 8 : 6 }, (_, i) => { const q = period(kind, off - (kind === 'week' ? 7 : 5) + i); return { l: kind === 'week' ? dNum(q.from) : MONTHS[day(q.from).getMonth()].slice(0, 3), long: kind === 'week' ? 'Woche ab ' + dNum(q.from) : MONTHS[day(q.from).getMonth()], v: stats(S, q).volume }; });
     const ms = Object.entries(ui.fine ? s.fine : s.muscles).sort((a, b) => b[1] - a[1]), mx = Math.max(...ms.map((m) => m[1]), 1), zero = planAreas(S).filter((m) => !s.muscles[m]), nm = (m) => (ui.fine ? GROUPS[m] : AREAS[m][0]);
-    const tile = (v, l, c) => `<div><div class="v">${v}</div><div class="mu sm">${l}</div>${c}</div>`;
+    const tile = (v, l, c, k) => `${k ? `<button class="tap" data-a="go" data-v="zahl" data-id="${k}">` : '<div>'}<div class="v">${v}</div><div class="mu sm">${l}${k ? ' ›' : ''}</div>${c}${k ? '</button>' : '</div>'}`;
     return `${head('Verlauf')}<div class="seg on-bg" style="margin-top:12px">${[['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']].map(([k, l]) => `<button data-a="kind" data-v="${k}" ${press(k === kind)}>${l}</button>`).join('')}</div>
       <div class="row between" style="margin-top:8px"><button class="back" data-a="shift" data-n="-1" aria-label="Davor">${ic('back')}</button><h3>${title}</h3><button class="back" style="margin:0 -14px 0 0;${off === 0 ? 'opacity:.25' : ''}" data-a="shift" data-n="1" ${off === 0 ? 'disabled' : ''} aria-label="Danach">${ic('next')}</button></div>
       <div class="pn" style="margin-top:4px;background:#fff;color:var(--bg)"><div class="row b" style="gap:8px">${ic('whistle', 22)}${{ week: 'Wochenfazit', month: 'Monatsfazit', year: 'Jahresrückblick' }[kind]}</div>${Coach.recap(S, p).map((t) => `<p style="margin-top:6px">${esc(t)}</p>`).join('')}</div>
       ${calendar(p)}
-      <div class="tiles">${tile(kind === 'week' ? `${s.count} von ${goalFor(S, p.from)}` : s.count, 'Trainings', cmp(s.count, prev.count, fmt))}${tile(dur(s.minutes), 'trainiert', cmp(s.minutes, prev.minutes, dur))}${tile(kg(s.volume), 'bewegt', cmp(s.volume, prev.volume, kg))}${tile(s.records.length, s.records.length === 1 ? 'Rekord' : 'Rekorde', cmp(1, prev.records.length, fmt))}${s.cardio ? tile(dur(s.cardio), 'Cardio', s.km ? `<div class="mu xs">${fmt(s.km)} km</div>` : '') : ''}${tile(s.sets, 'Sätze', '')}</div>
+      <div class="tiles">${tile(kind === 'week' ? `${s.count} von ${goalFor(S, p.from)}` : s.count, 'Trainings', cmp(s.count, prev.count, fmt), 'count')}${tile(dur(s.minutes), 'trainiert', cmp(s.minutes, prev.minutes, dur), 'minutes')}${tile(kg(s.volume), 'bewegt', cmp(s.volume, prev.volume, kg), 'volume')}${tile(s.records.length, s.records.length === 1 ? 'Rekord' : 'Rekorde', cmp(1, prev.records.length, fmt))}${s.cardio ? tile(dur(s.cardio), 'Cardio', s.km ? `<div class="mu xs">${fmt(s.km)} km</div>` : '') : ''}${tile(s.sets, 'Sätze', '')}</div>
       <div class="pn"><h3>Bewegtes Gewicht</h3>${chart('vol', (k) => bars(series, kg, k ?? (kind === 'year' ? (off === 0 ? NOW().getMonth() : 11) : undefined)))}</div>
       ${s.rests.length >= 3 ? restCard(s, prev, kind, off) : ''}
       ${ms.length ? `<div class="pn"><div class="row between"><h3>Sätze pro Muskel</h3><button class="link" style="color:var(--mu)" data-a="fine">${ui.fine ? 'Kurz' : 'Genauer'}</button></div><div style="margin-top:6px">${ms.map(([m, v]) => `<div class="mb"><span>${nm(m)}</span><i><b style="width:${(v / mx) * 100}%"></b></i><span class="r b">${fmt(v, 1)}</span></div>`).join('')}</div>${zero.length ? `<p class="mu sm" style="margin-top:6px">Gar nicht dran: ${zero.map((m) => AREAS[m][0]).join(', ')}</p>` : ''}</div>` : ''}
@@ -251,6 +251,20 @@ const views = {
     const l = sorted(S).reverse(); let m = '';
     return `${headBack('Alle Trainings', `<button class="back" style="margin:0 -10px 0 0" data-a="sheet" data-v="nachtrag" aria-label="Training nachtragen">${ic('plus')}</button>`)}${l.slice(0, v_limit()).map((x) => { const k = `${MONTHS[day(x.date).getMonth()]} ${x.date.slice(0, 4)}`, h = k !== m ? `<h3 style="margin-top:18px">${(m = k)}</h3>` : ''; const c = x.cardio.map((q) => `${q.type} ${fmt(q.min)} Min.`).join(', '); return `${h}<button class="li" data-a="editS" data-id="${x.id}"><span class="grow"><span class="n" style="display:block">${esc(x.entries.length ? x.name : 'Cardio')}</span><span class="mu xs">${dLong(x.date)}${x.minutes && x.entries.length ? ', ' + dur(x.minutes) : ''}${c ? ', ' + esc(c) : ''}</span></span>${x.entries.length ? `<b class="b">${kg(volume(S, x))}</b>` : ''}${ic('next', 20)}</button>`; }).join('') || '<p class="mu" style="margin-top:14px">Noch kein Training eingetragen.</p>'}${l.length > v_limit() ? '<button class="txt" data-a="more">Mehr zeigen</button>' : ''}`;
   },
+  zahl(v) {
+    const k = v.id, kd = v.kd || 'week', f = { count: (n) => pl(n, 'Training', 'Trainings'), minutes: dur, volume: kg }[k], name = { count: 'Trainings', minutes: 'Trainingszeit', volume: 'Bewegtes Gewicht' }[k];
+    const N = { day: 14, week: 12, month: 12, year: 5 }[kd], first = sorted(S)[0]?.date;
+    const per = (i) => (kd === 'day' ? (() => { const d = addDays(today(), i - N + 1); return { from: d, to: d }; })() : period(kd, i - N + 1));
+    const pts = Array.from({ length: N }, (_, i) => { const q = per(i), st = stats(S, q); return { date: q.from, v: st[k], lab: kd === 'day' ? dShort(q.from) : kd === 'week' ? 'Woche ab ' + dNum(q.from) : kd === 'month' ? `${MONTHS[day(q.from).getMonth()]} ${q.from.slice(0, 4)}` : q.from.slice(0, 4) }; }).filter((p, i, l) => !first || p.date >= (kd === 'day' ? first : per(0).from) || l.slice(0, i + 1).some((q) => q.v));
+    const all = stats(S, { from: '2000-01-01', to: today() }), str = all.list.filter(isStrength), best = Math.max(0, ...pts.map((p) => p.v)), cur = pts[pts.length - 1]?.v || 0, avg = pts.length ? pts.reduce((q, p) => q + p.v, 0) / pts.length : 0;
+    const word = { day: 'Tag', week: 'Woche', month: 'Monat', year: 'Jahr' }[kd];
+    const t = (x, l) => `<div><div class="v">${x}</div><div class="mu sm">${l}</div></div>`;
+    return `${headBack(name)}<div class="seg on-bg" style="margin-top:12px">${[['day', 'Tag'], ['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']].map(([q, l]) => `<button data-a="zkd" data-v="${q}" ${press(q === kd)}>${l}</button>`).join('')}</div>
+      <div class="pn"><h3>Pro ${word}</h3>${chart('zahl', (s) => line(pts, (n) => f(Math.round(n)), s))}</div>
+      <div class="tiles">${t(f(Math.round(cur)), kd === 'day' ? 'heute' : `diese${kd === 'week' ? ' Woche' : kd === 'month' ? 'n Monat' : 's Jahr'}`)}${t(f(Math.round(avg)), `im Schnitt pro ${word}`)}${t(f(Math.round(best)), { day: 'bester Tag', week: 'beste Woche', month: 'bester Monat', year: 'bestes Jahr' }[kd])}${t(f(Math.round(all[k])), 'insgesamt')}</div>
+      ${k !== 'count' && str.length ? `<div class="pn row between"><span class="mu">Im Schnitt pro Training</span><b class="b">${f(Math.round(all[k] / str.length))}</b></div>` : ''}
+      ${str.length ? extraStats(k, str, f) : '<p class="mu" style="margin-top:14px">Noch keine Trainings. Nach dem ersten siehst du hier mehr.</p>'}`;
+  },
   gewicht() {
     const w = [...S.weights].sort((a, b) => (a.date < b.date ? -1 : 1));
     return `${headBack('Körpergewicht')}<div class="pn">${chart('kg', (k) => line(w.map((x) => ({ date: x.date, v: x.kg })), (n) => fmt(n, 1) + ' kg', k))}</div><button class="btn pri" style="margin-top:14px" data-a="sheet" data-v="gewicht">Gewicht eintragen</button><div style="margin-top:10px">${w.slice().reverse().map((x) => `<div class="li"><span class="grow">${dLong(x.date)}</span><b class="b">${fmt(x.kg, 1)} kg</b><button class="back" style="margin:0 -10px 0 0;color:var(--mu)" data-a="delW" data-id="${x.date}" aria-label="Eintrag löschen">${ic('x', 20)}</button></div>`).join('')}</div>`;
@@ -281,6 +295,29 @@ const views = {
 function versus(s) {
   const o = sorted(S).filter((x) => x.id !== s.id && byTime(x, s) < 0 && isStrength(x) && x.dayId === s.dayId).pop(); if (!s.dayId || !o || !volume(S, o) || !volume(S, s)) return '';
   const d = Math.round(volume(S, s) - volume(S, o)); return `<div class="b sm" style="margin-top:2px">${d ? `${kg(Math.abs(d))} ${d > 0 ? 'mehr' : 'weniger'}` : 'Genauso viel'} ${d ? 'als' : 'wie'} letztes Mal</div>`;
+}
+// Mehr Statistik auf den Detailseiten: in Abschnitten, je nach Kennzahl
+function extraStats(k, str, f) {
+  const val = (x) => (k === 'count' ? 1 : k === 'minutes' ? x.minutes || 0 : volume(S, x));
+  const rows = (l, fmtv) => { const mx = Math.max(...l.map((q) => q[1]), 1); return l.map(([n, v]) => `<div class="mb wide"><span>${esc(n)}</span><i><b style="width:${(v / mx) * 100}%"></b></i><span class="r b">${fmtv(v)}</span></div>`).join(''); };
+  const box = (h, body, sub) => `<div class="pn"><h3>${h}</h3>${sub ? `<p class="mu sm" style="margin-top:2px">${sub}</p>` : ''}<div style="margin-top:8px">${body}</div></div>`;
+  const byName = {}; str.forEach((x) => { const n = x.name || 'Freies Training'; (byName[n] ??= []).push(val(x)); });
+  const nm = Object.entries(byName).map(([n, l]) => [n, k === 'count' ? l.length : l.reduce((a, b) => a + b, 0) / l.length]).sort((p, q) => q[1] - p[1]);
+  const wd = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], w = wd.map(() => []); str.forEach((x) => w[(day(x.date).getDay() + 6) % 7].push(val(x)));
+  const wdl = wd.map((n, i) => [n, k === 'count' ? w[i].length : w[i].length ? w[i].reduce((a, b) => a + b, 0) / w[i].length : 0]);
+  const h = (x) => new Date(x.start).getHours(), slots = [['Morgens, bis 11 Uhr', (x) => h(x) < 11], ['Mittags, 11 bis 15 Uhr', (x) => h(x) >= 11 && h(x) < 15], ['Nachmittags, 15 bis 18 Uhr', (x) => h(x) >= 15 && h(x) < 18], ['Abends, ab 18 Uhr', (x) => h(x) >= 18]];
+  const sl = slots.map(([n, t]) => { const l = str.filter(t).map(val); return [n, k === 'count' ? l.length : l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0]; }).filter((q) => q[1]);
+  const top = [...str].sort((p, q) => val(q) - val(p)).slice(0, 3);
+  const rf = (v) => { v = Math.round(v); return k === 'count' ? fmt(v) : k === 'minutes' ? (v < 60 ? `${v} Min.` : `${Math.floor(v / 60)}:${pad(v % 60)} Std.`) : v >= 1e4 ? `${fmt(v / 1000, 1)} t` : kg(v); };
+  const mus = {}; if (k === 'volume') str.forEach((x) => x.entries.forEach((e) => { const ex = getEx(S, e.ex), ar = ex.prim[0] && areaOf(ex.prim[0]); if (ar) mus[ar] = (mus[ar] || 0) + entryVolume(S, e, x.date); }));
+  const ml = Object.entries(mus).filter((q) => q[1] > 0).sort((p, q) => q[1] - p[1]).map(([m, v]) => [AREAS[m][0], v]);
+  return [
+    ml.length ? box('Nach Muskeln', rows(ml, rf), 'Insgesamt bewegt, nach dem Hauptmuskel der Übung') : '',
+    box(k === 'count' ? 'Nach Trainingstag' : 'Pro Training, nach Tag', rows(nm, rf), k === 'count' ? '' : 'Durchschnitt je Trainingstag aus deinem Plan'),
+    box('Nach Wochentag', rows(wdl, rf), k === 'count' ? 'An welchen Tagen du am meisten trainierst' : 'Durchschnitt pro Training'),
+    sl.length > 1 ? box('Nach Uhrzeit', rows(sl, rf), k === 'count' ? 'Wann du meistens startest' : 'Durchschnitt pro Training, nach Startzeit') : '',
+    k === 'count' ? '' : box(k === 'minutes' ? 'Längste Trainings' : 'Schwerste Trainings', top.map((x) => `<button class="li" data-a="go" data-v="trainings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SY[k === 'minutes' ? 'clock' : 'bell']}</svg><span class="grow"><span class="n" style="display:block">${esc(x.name || 'Training')}</span><span class="mu xs">${dShort(x.date)}</span></span><b class="b">${f(Math.round(val(x)))}</b></button>`).join(''))
+  ].join('');
 }
 // Kalender: je kräftiger das Rot, desto mehr Gewicht wurde an dem Tag bewegt
 function calendar(p) {
@@ -509,6 +546,7 @@ const A = {
   // Start
   obDays: (d) => { ui.obDays = +d.n; render(); }, obNext: () => { ui.obStep = 1; render(false); }, obBack: () => { ui.obStep = 0; render(false); },
   tpl: (d) => { useTemplate(+d.n, +d.k); S.onboarded = true; save(); closeSheet(); render(false); }, tplN: (d) => { ui.obDays = +d.n; ui.sheet ? drawSheet() : render(); }, tplOpen: (d) => { ui.tplOpen = ui.tplOpen === d.v ? null : d.v; ui.sheet ? drawSheet() : render(); },
+  zkd: (d) => { cur().kd = d.v; render(); },
   allT: () => { ui.allT = !ui.allT; render(); },
   setZiel: (d) => { plan(S).goal = d.v; save(); drawSheet(); render(); }, useZiel: () => { planReps(S, plan(S).days, goalOf(plan(S))).forEach((q) => (q.i.reps = q.to)); save(); closeSheet(); render(); toast('Übernommen.'); },
   perWeek: (d) => { const p = plan(S), n = Math.min(7, Math.max(1, goalNow(S) + +d.n)); p.perWeek = n === p.days.length ? null : n; syncGoal(S); save(); drawSheet(); render(); },
