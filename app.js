@@ -1,4 +1,4 @@
-const VERSION = '1.6.4';
+const VERSION = '1.6.5';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let S = emptyState();

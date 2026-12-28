@@ -135,6 +135,7 @@ const LIB_RAW = {
   hex_press: ['Hex Press', 'kh', ['brust'], ['trizeps_s', 'schulter_v'], ['brust_oben', 'trizeps_l']],
   spoto_press: ['Bankdrücken mit Pause', 'lh', ['brust'], ['brust_oben', 'brust_unten', 'schulter_v', 'trizeps_s'], ['trizeps_l', 'serratus']],
   kabel_fliegende_bank: ['Fliegende am Kabel, auf der Bank', 'ka', ['brust'], ['brust_oben', 'brust_unten', 'schulter_v'], ['bizeps_k'], 1],
+  kabel_fly_sitz: ['Fliegende am Kabel im Sitzen', 'ka', ['brust'], ['brust_oben', 'brust_unten', 'schulter_v'], ['bizeps_k'], 1],
   butterfly_einarmig: ['Butterfly einarmig', 'ma', ['brust'], ['brust_oben', 'brust_unten', 'schulter_v'], ['bizeps_k'], 1],
   dips_ma: ['Dip-Maschine', 'ma', ['brust_unten', 'trizeps_s'], ['trizeps_l', 'brust', 'schulter_v'], []],
   dips_trizeps: ['Dips, aufrecht', 'kg', ['trizeps_s'], ['trizeps_l', 'brust_unten', 'schulter_v'], ['brust']],
