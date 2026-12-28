@@ -53,7 +53,7 @@ function addPlanFile(S, p) {
     if (!ex) { ex = 'c' + uid(); const eq = EQUIP[i.eq] ? i.eq : 'ma'; S.custom[ex] = { id: ex, name: String(i.name || 'Übung'), eq, prim: mm(i.muskeln), sec: mm(i.halb), ter: mm(i.leicht), perSide: !!i.perSide || eq === 'kh', inc: INC[eq] }; }
     return { ex, sets: Math.min(12, Math.max(1, num(i.sets) || 3)), reps: Math.min(100, Math.max(1, num(i.reps) || 10)), ss: !!i.ss };
   }) }));
-  const np = { id: uid(), name: String(p.name || 'Neuer Plan'), perWeek: num(p.perWeek) || null, days }; S.plans.push(np); S.planId = np.id; S.nextDayId = null; syncGoal(S); return np;
+  const np = { id: uid(), name: String(p.name || 'Neuer Plan'), perWeek: num(p.perWeek) || null, goal: GOALS[p.ziel] ? p.ziel : 'beides', days }; S.plans.push(np); S.planId = np.id; S.nextDayId = null; syncGoal(S); return np;
 }
 function shrink(file, max) {
   return new Promise((res, rej) => {

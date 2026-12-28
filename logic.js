@@ -113,7 +113,7 @@ function target(S, exId, reps, nSets, vor) {
   const sets = Array.from({ length: nSets }, (_, i) => {
     const s = L[i] || L[L.length - 1], w = s.w || 0, isTop = w === topW;
     if (mode === 'back') return { w, r: s.r };
-    if (ex.eq === 'kg' && topW === 0) return { w: 0, r: s.r + 1 };
+    if (ex.eq === 'kg' && topW === 0) return { w: 0, r: s.r + (ex.zeit ? 5 : 1) };
     if (mode === 'up') return isTop ? { w: Math.max(topW + ex.inc, min), r: reps } : { w, r: s.r };
     return { w: isTop ? min : w, r: s.r < reps ? s.r + 1 : s.r };
   });
@@ -154,7 +154,7 @@ function records(S) {
 const bestSet = (S, id) => topOf(history(S, id).flatMap((h) => h.sets), MIN_REPS);
 
 // ---- Statistik
-const entryVolume = (S, e) => workSets(e).reduce((a, s) => a + (s.w || 0) * s.r, 0) * (getEx(S, e.ex).perSide ? 2 : 1);
+const entryVolume = (S, e) => getEx(S, e.ex).zeit ? 0 : workSets(e).reduce((a, s) => a + (s.w || 0) * s.r, 0) * (getEx(S, e.ex).perSide ? 2 : 1);
 const volume = (S, x) => x.entries.reduce((a, e) => a + entryVolume(S, e), 0);
 function period(kind, offset = 0, ref = today()) {
   const d = day(ref);
@@ -177,6 +177,23 @@ function stats(S, p) {
     muscles: areaSets(S, str), fine: muscleSets(S, str), rests: rests(S, str), records: records(S).filter((r) => r.date >= p.from && r.date <= p.to)
   };
 }
+// ---- Ziel des Plans: Kraft, Muskelaufbau oder beides. Es schlägt nur Wiederholungen vor, geändert wird erst auf Knopfdruck.
+const GOALS = {
+  beides: ['Beides', 'Die erste schwere Übung am Tag mit 4 bis 6 Wiederholungen, der Rest mit 8 bis 12.'],
+  kraft: ['Kraft', 'Alle schweren Übungen mit 4 bis 6 Wiederholungen und langen Pausen.'],
+  muskeln: ['Muskelaufbau', 'Alles mit etwa 8 bis 12 Wiederholungen, nah ans Ende.']
+};
+const goalOf = (p) => (GOALS[p?.goal] ? p.goal : 'beides');
+const BACKLIFTS = ['kreuzheben', 'sumo', 'rack_pulls', 'trapbar'];
+function goalReps(ex, goal, strong, cur) {
+  if (ex.zeit || ex.eq === 'kg' || BACKLIFTS.includes(ex.id) || areaOf(ex.prim[0]) === 'bauch') return cur;
+  if (heavy(ex)) return goal === 'kraft' || (goal === 'beides' && strong) ? (cur >= 4 && cur <= 6 ? cur : 6) : cur >= 8 && cur <= 12 ? cur : 10;
+  return cur >= 8 && cur <= (goal === 'kraft' ? 12 : 15) ? cur : 12;
+}
+// Welche Wiederholungen würden sich ändern? Der erste schwere Platz am Tag gehört der Kraft.
+function planReps(S, days, goal) {
+  return days.flatMap((d) => { let strong = true; return d.items.map((i) => { const ex = getEx(S, i.ex), h = heavy(ex) && ex.eq !== 'kg', to = goalReps(ex, goal, strong && h, i.reps); if (h) strong = false; return { d, i, from: i.reps, to }; }); }).filter((q) => q.from !== q.to);
+}
 // ---- Pausen: Jeder Haken merkt sich die Uhrzeit (set.t). Pause = Zeit zwischen zwei Haken minus geschätzte Satzdauer.
 const REP_SEC = 3;
 // Schwere Übung für mehrere Muskeln oder Isolationsübung?
@@ -188,7 +205,7 @@ const REST = { true: { min: 120, max: 300 }, false: { min: 90, max: 240 } };
 function restBefore(entry, set) {
   if (!set.t || set.warm) return null;
   const prev = entry.sets.filter((s) => s !== set && s.done && s.t && s.t <= set.t).sort((a, b) => b.t - a.t)[0]; if (!prev || prev.warm) return null;
-  const sec = Math.round((set.t - prev.t) / 1000 - REP_SEC * (set.r || 0));
+  const sec = Math.round((set.t - prev.t) / 1000 - (LIB[entry.ex]?.zeit ? 1 : REP_SEC) * (set.r || 0));
   return sec >= 10 && sec <= 900 ? sec : null; // kürzer: nur nachgehakt, länger: vergessen
 }
 function rests(S, list) {
@@ -197,10 +214,26 @@ function rests(S, list) {
   return out;
 }
 const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
-// Übungen, die seit drei Trainings nicht vorankommen
+// Stillstand: wie viele Trainings in Folge ohne Steigerung (das Training mit dem Bestwert zählt mit).
+// Steigerung heißt mehr Gewicht, mehr Wiederholungen im besten Satz oder mehr Wiederholungen insgesamt bei diesem Gewicht.
+// Leichte Tage zählen nicht. Nach mehr als drei Wochen Pause fängt es neu an.
+const STUCK = 4;
+function plateau(S, id, live, to) {
+  const h = history(S, id).filter((x) => !to || x.session.date <= to).map((x) => ({ date: x.session.date, sets: x.sets }));
+  if (live) { const z = live.entries.filter((e) => e.ex === id && !e.pain).flatMap(workSets); if (z.length) h.push({ date: live.date, sets: z }); }
+  let m = null, n = 0, prev = null, pushed = false;
+  for (const x of h) {
+    const top = topOf(x.sets), sum = (g) => x.sets.filter((q) => (q.w || 0) >= g).reduce((q, y) => q + y.r, 0), fresh = !m || daysBetween(prev, x.date) > 21; prev = x.date;
+    if (!fresh && (top.w || 0) < (m.top.w || 0) * 0.9) continue;
+    if (fresh || better(top, m.top)) { m = { top, sum: sum(top.w || 0) }; n = 1; pushed = !fresh; }
+    else if (sum(m.top.w || 0) > m.sum) { m.sum = sum(m.top.w || 0); n = 1; pushed = true; }
+    else n++;
+  }
+  return { n, top: m?.top || null, pushed };
+}
 function stagnant(S, from, to) {
   const ids = [...new Set(S.sessions.filter((x) => x.date >= from && x.date <= to).flatMap((x) => x.entries.map((e) => e.ex)))];
-  return ids.filter((id) => { const h = history(S, id).filter((x) => x.session.date <= to); if (h.length < 4) return false; const l3 = h.slice(-3).map((x) => x.top), b = topOf(h.slice(0, -3).map((x) => x.top)); return !l3.some((t) => better(t, b)); });
+  return ids.filter((id) => plateau(S, id, null, to).n >= STUCK);
 }
 // Wie stark ein Muskel getroffen wird: 3 = voll, 2 = halb, 1 = leicht. Bei mehreren Übungen zählt der stärkste Reiz.
 function hits(exs) { const h = {}; exs.forEach((e) => [[e.ter || [], 1], [e.sec, 2], [e.prim, 3]].forEach(([l, v]) => l.forEach((m) => (h[m] = Math.max(h[m] || 0, v))))); return h; }
@@ -215,12 +248,28 @@ const planAreas = (S) => [...new Set((plan(S)?.days || []).flatMap((d) => d.item
 // ---- Trophäen: werden immer aus den Daten berechnet, nie einzeln gespeichert
 // stufe: 1 Bronze, 2 Silber, 3 Gold, 4 Platin (0 = eigenes Ziel). sterne: wie selten innerhalb der Stufe, 1 bis 3
 const TIERS = ['Eigenes Ziel', 'Bronze', 'Silber', 'Gold', 'Platin'], RARE = ['', 'normal', 'selten', 'sehr selten'];
+const tierName = (t) => (t.ultra ? 'Ultra' : TIERS[t.stufe]);
 const T_SERIE = [[2, 1, 1, 'Angezündet', 'match'], [4, 1, 3, 'Ein Monat Feuer', 'flame'], [8, 2, 1, 'Lagerfeuer', 'camp'], [12, 2, 3, 'Fackelträger', 'torch'], [26, 3, 1, 'Vulkan', 'volcano'], [52, 3, 3, 'Ein Jahr Sonne', 'sun']];
 const T_COUNT = [[1, 1, 1, 'Erster Schritt', 'shoe'], [10, 1, 2, 'Kein Zufall mehr', 'gym'], [25, 1, 3, 'Stammgast', 'cal'], [50, 2, 1, 'Fünfzig', 'bar'], [100, 2, 3, 'Hundert', 'shield'], [250, 3, 2, 'Festung', 'castle'], [500, 3, 3, 'Das Gym bist du', 'crown']];
-const T_VOL = [[1e4, 1, 1, '10 Tonnen', 'bell'], [1e5, 1, 3, '100 Tonnen', 'truck'], [5e5, 2, 3, '500 Tonnen', 'stack'], [1e6, 3, 2, 'Eine Million Kilo', 'peak']];
-const T_HOURS = [[10, 1, 1, '10 Stunden', 'clock'], [50, 2, 1, '50 Stunden', 'glass'], [100, 2, 3, '100 Stunden', 'watch'], [250, 3, 2, '250 Stunden', 'inf']];
-const T_CARDIO = [[2, 1, 1, 'Puls gefunden', 'heart'], [10, 2, 1, 'Treppen ohne Ende', 'stairs'], [50, 3, 1, 'Einmal um die Welt', 'globe']];
+const T_VOL = [[1e5, 1, 3, '100 Tonnen', 'truck'], [5e5, 2, 3, '500 Tonnen', 'stack'], [1e6, 3, 2, 'Eine Million Kilo', 'peak']];
+const T_HOURS = [[50, 1, 3, '50 Stunden', 'glass'], [100, 2, 3, '100 Stunden', 'watch'], [250, 3, 2, '250 Stunden', 'inf']];
+const T_CARDIO = [[10, 1, 1, 'Puls gefunden', 'heart'], [50, 2, 1, 'Treppen ohne Ende', 'stairs'], [100, 3, 1, 'Einmal um die Welt', 'globe'], [250, 4, 2, 'Herz aus Platin', 'herzblitz']];
+const T_CMON = [[5, 1, 2, 'Warmgelaufen', 'welle'], [10, 2, 2, 'Dauerläufer', 'tacho'], [15, 3, 2, 'Lunge aus Stahl', 'lunge'], [20, 4, 3, 'Cardiomaschine', 'zahnrad']];
 const T_REC = [[1, 1, 1, 'Erster Rekord', 'up'], [10, 1, 2, 'Rakete', 'rocket'], [50, 2, 2, 'Stern', 'star'], [100, 3, 1, 'Diamant', 'gem']];
+const T_SETS = [[1000, 1, 3, '1.000 Sätze', 'biene'], [5000, 2, 3, '5.000 Sätze', 'pyramide'], [1e4, 3, 2, '10.000 Sätze', 'turm']];
+const T_ART = [[25, 1, 3, 'Entdecker', 'kompass'], [50, 2, 2, 'Kartograf', 'karte'], [100, 3, 2, 'Lexikon', 'buch']];
+const T_KM = [[42, 1, 3, 'Marathonstrecke', 'schild'], [250, 3, 1, 'Zugvogel', 'fluegel']];
+const T_PULL = [[10, 1, 3, 'Zehn Klimmzüge', 'leiter'], [15, 2, 3, 'Fünfzehn Klimmzüge', 'drache'], [20, 3, 2, 'Adler', 'adler']];
+// Kraftmarken: feste Gewichte bei den großen Übungen. Eine saubere Wiederholung reicht.
+const T_MARK = [
+  ['bankdruecken', ['bankdruecken', 'spoto_press'], [80, 100, 120, 140]],
+  ['kniebeuge', ['kniebeuge', 'low_bar', 'box_squats'], [100, 140, 180, 220]],
+  ['kreuzheben', ['kreuzheben', 'sumo'], [140, 180, 200, 240]],
+  ['schulterdruecken', ['schulterdruecken', 'military'], [50, 70, 90]],
+  ['lh_rudern', ['lh_rudern', 'pendlay', 'lh_rudern_unter'], [80, 100, 120]],
+  ['kh_schraegbank', ['kh_schraegbank'], [30, 40, 50]]
+];
+const MARK_STAR = { 4: [[1, 2], [2, 2], [3, 1], [3, 3]], 3: [[1, 3], [2, 3], [3, 2]] };
 const T_PCT = [[10, 1, 1], [25, 1, 3], [50, 2, 2], [100, 3, 2]];
 function trophies(S) {
   const all = sorted(S), str = all.filter(isStrength), st = streak(S), out = [], recs = records(S);
@@ -232,8 +281,33 @@ function trophies(S) {
   const vol = sum(str, (x) => volume(S, x)), hrs = sum(str, (x) => (x.minutes || 0) / 60), car = sum(all, (x) => x.cardio.reduce((q, c) => q + (c.min || 0), 0) / 60);
   T_VOL.forEach(([n, a, b, t, i]) => add('fleiss', 'v' + n, a, b, t, `Insgesamt ${n >= 1e6 ? 'eine Million Kilo' : n / 1000 + ' Tonnen'} bewegt`, i, last(vol), n, at(vol, n), 'kg'));
   T_HOURS.forEach(([n, a, b, t, i]) => add('fleiss', 'h' + n, a, b, t, `Insgesamt ${n} Stunden Krafttraining`, i, Math.floor(last(hrs)), n, at(hrs, n), 'Stunden'));
-  T_CARDIO.forEach(([n, a, b, t, i]) => add('fleiss', 'c' + n, a, b, t, `${n} Stunden Cardio insgesamt`, i, Math.floor(last(car) * 10) / 10, n, at(car, n), 'Stunden'));
+  T_CARDIO.forEach(([n, a, b, t, i]) => add('cardio', 'c' + n, a, b, t, `${n} Stunden Cardio insgesamt`, i, Math.floor(last(car) * 10) / 10, n, at(car, n), 'Stunden'));
+  // Cardio im selben Kalendermonat: zählt der beste Monat, geholt am Tag, an dem es so weit war
+  const mon = {}; let bestM = 0; const cm = all.map((x) => { const k = x.date.slice(0, 7); mon[k] = (mon[k] || 0) + x.cardio.reduce((q, c) => q + (c.min || 0), 0) / 60; bestM = Math.max(bestM, mon[k]); return { date: x.date, v: bestM }; });
+  T_CMON.forEach(([n, a, b, t, i]) => add('cardio', 'cm' + n, a, b, t, `${n} Stunden Cardio in einem Monat`, i, Math.floor(last(cm) * 10) / 10, n, at(cm, n), 'Stunden'));
+  // Ultra: drei Monate in Folge 20 Stunden. Schwarz, zählt als Platin mit.
+  const prevM = (k) => addDays(k + '-01', -1).slice(0, 7), full = {}; { const h = {}; all.forEach((x) => { const k = x.date.slice(0, 7); h[k] = (h[k] || 0) + x.cardio.reduce((q, c) => q + (c.min || 0), 0) / 60; if (h[k] >= 20 && !full[k]) full[k] = x.date; }); }
+  const run = (k) => { let n = 0; while (full[k]) { n++; k = prevM(k); } return n; }, runs = Object.keys(full).sort().map((k) => ({ date: full[k], v: run(k) }));
+  const ultra = (...x) => { add('ultra', ...x); out[out.length - 1].ultra = true; }; // versteckt, bis man sie hat
+  ultra('u_cardio', 4, 3, 'Ohne Ende', '20 Stunden Cardio im Monat, drei Monate hintereinander', 'ultra', Math.max(0, ...runs.map((x) => x.v)), 3, at(runs, 3), 'Monaten');
   T_REC.forEach(([n, a, b, t, i]) => add('kraft', 'r' + n, a, b, t, n === 1 ? 'Dein erster echter Rekord' : `${n} Rekorde`, i, recs.length, n, recs[n - 1]?.date, 'Rekorde'));
+  const nSets = sum(str, (x) => x.entries.reduce((q, e) => q + workSets(e).length, 0)), km = sum(all, (x) => x.cardio.reduce((q, c) => q + (c.km || 0), 0)), known = new Set(), art = str.map((x) => { x.entries.forEach((e) => workSets(e).length && known.add(e.ex)); return { date: x.date, v: known.size }; });
+  T_SETS.forEach(([n, a, b, t, i]) => add('fleiss', 'n' + n, a, b, t, `Insgesamt ${n.toLocaleString('de-DE')} Sätze ohne Aufwärmen`, i, last(nSets), n, at(nSets, n), 'Sätze'));
+  T_ART.forEach(([n, a, b, t, i]) => add('fleiss', 'a' + n, a, b, t, `${n} verschiedene Übungen ausprobiert`, i, last(art), n, at(art, n), 'Übungen'));
+  T_KM.forEach(([n, a, b, t, i]) => add('cardio', 'w' + n, a, b, t, `${n} Kilometer Cardio insgesamt`, i, last(km), n, at(km, n), 'km'));
+  // Klimmzüge am Stück, große Gewichte und das eigene Körpergewicht
+  const top = (ids, f) => { let v = 0; return str.map((x) => ({ date: x.date, v: (v = Math.max(v, ...x.entries.filter((e) => !e.pain && ids(e.ex)).flatMap((e) => workSets(e).map((q) => f(q, x))))) })); };
+  const pulls = top((id) => ['klimmzuege', 'klimmzuege_unter', 'klimmzuege_neutral'].includes(id), (q) => q.r);
+  T_PULL.forEach(([n, a, b, t, i]) => add('kraft', 'u' + n, a, b, t, `${n} saubere Klimmzüge am Stück`, i, last(pulls), n, at(pulls, n), 'Klimmzügen'));
+  T_MARK.forEach(([id, ids, list]) => { const c = top((e) => ids.includes(e), (q) => q.w || 0), nm = id === 'kreuzheben' ? 'Kreuzheben' : getEx(S, id).name, hand = LIB[id].eq === 'kh' ? ' pro Hand' : ''; list.forEach((n, k) => { const [a, b] = MARK_STAR[list.length][k]; add('marke', `x${n}_${id}`, a, b, `${n} kg ${nm}`, `${n} kg${hand}, eine saubere Wiederholung reicht`, 'x' + n + id, last(c), n, at(c, n), 'kg'); Object.assign(out[out.length - 1], { mark: id, zahl: n }); }); });
+  const big = T_MARK.slice(0, 3).map(([, ids]) => top((e) => ids.includes(e), (q) => q.w || 0)), total = str.map((x, k) => ({ date: x.date, v: big.every((q) => q[k].v) ? big.reduce((q, y) => q + y[k].v, 0) : 0 }));
+  ultra('u_total', 4, 3, 'Titan', 'Zusammen 500 kg bei Bankdrücken, Kniebeuge und Kreuzheben', 'titan', last(total), 500, at(total, 500), 'kg');
+  const w104 = st.reached[104] && addDays(st.reached[104], 6); ultra('u_serie', 4, 3, 'Phönix', '104 Wochen in Folge dein Wochenziel geschafft. Zwei volle Jahre.', 'phoenix', st.n, 104, w104 && w104 > today() ? today() : w104, 'Wochen');
+  const W = [...S.weights].sort((p, q) => (p.date < q.date ? -1 : 1)), bodyAt = (d) => num((W.filter((x) => x.date <= d).pop() || W[0])?.kg);
+  [['bankdruecken', 1, 2, 2, 'Dich selbst gedrückt', 'dein Körpergewicht beim Bankdrücken', 'waage'], ['kniebeuge', 1.5, 3, 1, 'Säule', 'das Anderthalbfache deines Körpergewichts bei der Kniebeuge', 'saeule'], ['kreuzheben', 2, 3, 2, 'Fels', 'das Doppelte deines Körpergewichts beim Kreuzheben', 'fels']].forEach(([id, k, a, b, t, d, i]) => {
+    const need = W.length ? Math.round(num(W[W.length - 1].kg) * k * 2) / 2 : 1, best = last(top((e) => e === id, (q) => q.w || 0)), rel = W.length ? at(top((e) => e === id, (q, x) => (q.w || 0) / bodyAt(x.date)), k) : null;
+    add('kraft', 'b_' + id, a, b, t, `Schaff ${d}${W.length ? '' : '. Trag dafür dein Körpergewicht ein'}`, i, W.length ? (rel ? need : Math.min(best, need - 0.5)) : 0, need, rel, W.length ? 'kg' : '');
+  });
   const doubled = [];
   for (const id of [...new Set(str.flatMap((x) => x.entries.map((e) => e.ex)))]) {
     const pts = history(S, id).map((h) => ({ date: h.session.date, t: topOf(h.sets, MIN_REPS) })).filter((p) => p.t); if (!pts.length) continue;
@@ -242,6 +316,9 @@ function trophies(S) {
     T_PCT.forEach(([n, a, b]) => { const d = seq.find((q) => q.pct >= n - 1e-9)?.date; if (n === 100 && d) doubled.push(d); add('kraft', `k${n}_${id}`, a, b, `${getEx(S, id).name} +${n}\u00a0%`, `${n} % mehr als bei deinem ersten Eintrag`, 'muskel', max, n, d, '%', id); });
   }
   const first = (f) => str.find(f)?.date, hour = (x) => new Date(x.start).getHours(), rs = {}; recs.forEach((r) => (rs[r.session] = (rs[r.session] || 0) + 1));
+  const top2 = (list) => { let v = 0; return list.map((x) => ({ date: x.date, v: (v = Math.max(v, ...x.cardio.map((c) => c.min || 0))) })); };
+  const setsOf = (x) => x.entries.reduce((q, e) => q + workSets(e).length, 0), days = new Set(str.map((x) => x.date));
+  const wall = [...new Set(str.flatMap((x) => x.entries.map((e) => e.ex)))].map((id) => { let n = 0; for (const h of history(S, id)) { const p = plateau(S, id, null, h.session.date); if (n >= STUCK && p.n === 1 && p.pushed) return h.session.date; n = p.n; } return null; }).filter(Boolean).sort()[0];
   const weeks = {}; str.forEach((x) => (weeks[weekStart(x.date)] ??= []).push(x));
   const round = Object.values(weeks).map((l) => ({ l, m: areaSets(S, l) })).find((w) => Object.keys(AREAS).every((g) => w.m[g] > 0));
   [['frueh', 1, 2, 'Frühaufsteher', 'Ein Training vor 8 Uhr gestartet', 'rise', first((x) => hour(x) < 8 && hour(x) >= 4)],
@@ -251,8 +328,21 @@ function trophies(S) {
     ['rundum', 2, 1, 'Rundum', 'In einer Woche alle Bereiche trainiert, von Brust bis Waden', 'body', round?.l[round.l.length - 1].date],
     ['drei', 2, 2, 'Blitzschlag', 'Drei Rekorde in einem Training', 'bolt', first((x) => rs[x.id] >= 3)],
     ['lang', 2, 2, 'Marathon', 'Mindestens zwei Stunden trainiert', 'flag', first((x) => x.minutes >= 120)],
-    ['neujahr', 3, 1, 'Guter Vorsatz', 'Am 1. Januar trainiert', 'spark', first((x) => x.date.slice(5) === '01-01')]
+    ['neujahr', 3, 1, 'Guter Vorsatz', 'Am 1. Januar trainiert', 'spark', first((x) => x.date.slice(5) === '01-01')],
+    ['mittag', 1, 2, 'Mittagspause', 'Ein Training zwischen 11 und 13 Uhr gestartet', 'fork', first((x) => hour(x) === 11 || hour(x) === 12)],
+    ['kaffee', 1, 2, 'Kaffeepause', 'Zehnmal 3 bis 5 Minuten Pause in einem Training', 'coffee', first((x) => rests(S, [x]).filter((q) => q.sec >= 180 && q.sec <= 300).length >= 10)],
+    ['kurz', 1, 3, 'Kurz und hart', 'Mindestens 12 Sätze in höchstens 40 Minuten', 'dash', first((x) => x.minutes > 0 && x.minutes <= 40 && setsOf(x) >= 12)],
+    ['reihe', 1, 3, 'Dreierpack', 'An drei Tagen hintereinander trainiert', 'three', first((x) => days.has(addDays(x.date, -1)) && days.has(addDays(x.date, -2)))],
+    ['mauer', 2, 1, 'Durch die Mauer', 'Eine Übung nach mindestens vier Trainings Stillstand wieder gesteigert', 'wall', wall],
+    ['satt', 2, 1, 'Nimmersatt', 'Mindestens 25 Sätze in einem Training', 'plate', first((x) => setsOf(x) >= 25)],
+    ['zwoelf', 2, 2, 'Ein Dutzend', 'Zwölf Trainings in einem Kalendermonat', 'dozen', str.find((x) => str.filter((y) => y.date.slice(0, 7) === x.date.slice(0, 7) && byTime(y, x) <= 0).length >= 12)?.date],
+    ['kran', 2, 3, 'Kran', 'Mehr als 10 Tonnen in einem Training bewegt', 'crane', first((x) => volume(S, x) >= 1e4)],
+    ['freitag', 2, 3, 'Glückspilz', 'An einem Freitag, dem 13. trainiert', 'clover', first((x) => x.date.endsWith('-13') && day(x.date).getDay() === 5)],
+    ['weihnacht', 3, 1, 'Keine Plätzchen', 'Zwischen dem 24. und 26. Dezember trainiert', 'tree', first((x) => ['12-24', '12-25', '12-26'].includes(x.date.slice(5)))],
+    ['silvester', 3, 1, 'Letzter Satz des Jahres', 'An Silvester trainiert', 'firework', first((x) => x.date.slice(5) === '12-31')],
+    ['regen', 3, 2, 'Rekordregen', 'Fünf Rekorde in einem Training', 'rain', first((x) => rs[x.id] >= 5)]
   ].forEach(([id, a, b, t, d, i, date]) => add('moment', 'm_' + id, a, b, t, d, i, date ? 1 : 0, 1, date, ''));
+  [[60, 2, 1, 'Eine Stunde durch', 'Eine Stunde Cardio am Stück', 'tropfen'], [120, 3, 2, 'Zwei Stunden durch', 'Zwei Stunden Cardio am Stück', 'strasse']].forEach(([n, a, b, t, d, i]) => { const c = top2(all); add('cardio', 'l' + n, a, b, t, d, i, last(c), n, at(c, n), 'Minuten'); });
   // Platin: alles andere der Sorte geholt
   const plat = (g, b, name, icon) => { const l = out.filter((x) => x.group === g), done = l.filter((x) => x.date); add(g, 'p_' + g, 4, b, name, 'Alle anderen Trophäen dieser Sorte geholt', icon, done.length, l.length, done.length === l.length ? done.map((x) => x.date).sort().pop() : null, 'Trophäen'); };
   plat('serie', 2, 'Ewiges Feuer', 'eflame'); plat('fleiss', 3, 'Unaufhaltsam', 'laurel'); plat('moment', 1, 'Alles erlebt', 'cup');

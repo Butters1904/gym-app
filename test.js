@@ -1,7 +1,7 @@
 // Prüft die Rechenlogik: node test.js
 const fs = require('fs'), assert = require('assert');
 const src = ['muscles', 'exercises', 'logic', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
-const L = new Function(src + '\nreturn {getEx,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
+const L = new Function(src + '\nreturn {planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok  ' + name); };
 const mk = (goal = 3) => { const S = L.emptyState(); S.plans = [{ id: 'p', name: 'P', days: Array.from({ length: goal }, (_, i) => ({ id: 'd' + i, name: 'T' + i, items: [{ ex: 'bankdruecken', sets: 3, reps: 8 }] })) }]; S.planId = 'p'; S.goalLog = [{ from: '2026-01-05', goal }]; return S; };
 let k = 0; const add = (S, date, sets, ex = 'bankdruecken', dayId = 'd0') => { const s = { id: 's' + k++, date, start: +new Date(date + 'T12:00'), dayId, name: '', minutes: 60, entries: [{ ex, n: 3, reps: 8, sets: sets.map(([w, r, warm]) => ({ w, r, warm: !!warm, done: true })) }], cardio: [] }; S.sessions.push(s); return s; };
@@ -63,4 +63,32 @@ console.log(`${n} Prüfungen bestanden`);
   for (const id of ['kreuzheben', 'bizepscurls']) for (const r of [0, 1, 2, 3]) for (const z of [true, false]) assert.ok(L.Coach.reserve(r, L.getEx(S, id), z).text);
   assert.equal(L.Coach.reserve(0, L.getEx(S, 'kreuzheben'), true).tone, 'hart'); assert.equal(L.Coach.reserve(0, L.getEx(S, 'bizepscurls'), true).tone, 'ok');
   console.log('ok  Reserve: standardmäßig aus, bleibt in der Sicherung, Trainer unterscheidet schwer und klein');
+}
+{ // Stillstand und Tipps
+  const mkS = (ex, sets, n, gap = 3) => { const S = mk(); S.sessions = []; let d = '2026-01-05'; for (let i = 0; i < n; i++) { const s = add(S, d, sets); s.entries[0].ex = ex; d = L.addDays(d, gap); } L.setNow(d + 'T10:00'); return S; };
+  let S = mkS('klimmzuege', [[0, 8], [0, 7], [0, 6]], 3); assert.equal(L.plateau(S, 'klimmzuege').n, 3);
+  S = mkS('klimmzuege', [[0, 8], [0, 7], [0, 6]], 4); assert.equal(L.plateau(S, 'klimmzuege').n, 4); assert.match(L.Coach.tips(S, 'klimmzuege', L.plateau(S, 'klimmzuege'))[0].text, /5 Sätze mit 4/);
+  S.sessions[3].entries[0].sets[2].r = 7; assert.equal(L.plateau(S, 'klimmzuege').n, 1); // mehr Wiederholungen insgesamt ist eine Steigerung
+  S = mkS('bankdruecken', [[80, 8], [80, 8]], 5); S.sessions[2].entries[0].sets.forEach((x) => (x.w = 60)); assert.equal(L.plateau(S, 'bankdruecken').n, 4); // leichter Tag zählt nicht
+  S = mkS('bankdruecken', [[80, 8]], 6, 25); assert.equal(L.plateau(S, 'bankdruecken').n, 1); // lange Pausen
+  for (const id of Object.keys(L.LIB)) for (const [w, r] of [[0, 1], [0, 8], [0, 30], [10, 12], [100, 3], [2.5, 8]]) for (const n of [4, 7, 12]) { const S = mkS(id, [[w, r], [w, r]], n), p = L.plateau(S, id), T = L.Coach.tips(S, id, p); assert.ok(p.n === n && T.length && T.every((x) => x && x.head && x.why && x.src && !/NaN|undefined|Infinity/.test(JSON.stringify(x))), id + w + r + n + JSON.stringify(T)); }
+  console.log('ok  Stillstand ab dem vierten Mal, Tipps für jede Übung');
+}
+{ // Ziel des Plans, Übungsliste
+  const S = mk(), day1 = (k) => ({ name: k, items: L.D[k][1].map(([ex, sets, reps]) => ({ ex, sets, reps })) }), q = (g) => Object.fromEntries(L.planReps(S, [day1('push')], g).map((x) => [x.i.ex, x.to]));
+  assert.deepEqual(q('beides'), { bankdruecken: 6 }); assert.deepEqual(q('muskeln'), {}); assert.equal(q('kraft').kh_schulterdruecken, 6); assert.equal(L.goalOf({}), 'beides');
+  assert.deepEqual(L.planReps(S, [day1('pull')], 'beides'), []); // Kreuzheben ist schon schwer
+  const E = Object.values(L.LIB), names = E.map((e) => e.name); assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []); assert.ok(E.length >= 200, 'nur ' + E.length);
+  for (const e of E) { const m = [...e.prim, ...e.sec, ...e.ter]; assert.ok(e.prim.length && m.every((k) => L.GROUPS[k]) && new Set(m).size === m.length, e.id); }
+  assert.equal(L.LIB.plank.zeit, true); assert.equal(L.LIB.kh_pullover.perSide, false);
+  console.log('ok  Ziel des Plans,', E.length, 'Übungen ohne Dopplungen');
+}
+{ // Neue Trophäen
+  L.setNow('2026-12-29T10:00'); const S = mk(); S.sessions = []; let d = '2026-09-01'; for (let i = 0; i < 5; i++) { add(S, d, [[100, 8]]); d = L.addDays(d, 3); } add(S, d, [[102.5, 8]]); S.weights = [{ date: '2026-09-01', kg: 100 }];
+  const c = add(S, '2026-12-25', [[0, 11]]); c.entries[0].ex = 'klimmzuege';
+  const by = Object.fromEntries(L.trophies(S).map((x) => [x.id, x])); assert.equal(by.m_mauer.date, d); assert.ok(by.x100_bankdruecken.date && !by.x120_bankdruecken.date && by.b_bankdruecken.date && !by.b_kniebeuge.date && by.m_weihnacht.date && by.u10.date && !by.u15.date); assert.equal(by.u15.have, 11);
+  S.sessions.push({ id: 'cc', date: '2026-12-27', start: 1, name: 'Cardio', entries: [], cardio: [{ type: 'Fahrrad', min: 65 }] }); const C = Object.fromEntries(L.trophies(S).map((x) => [x.id, x])); assert.ok(C.l60.date === '2026-12-27' && !C.l120.date && !C.cm5.date); for (let i = 1; i < 6; i++) S.sessions.push({ id: 'cd' + i, date: '2026-11-0' + i, start: 1, name: 'Cardio', entries: [], cardio: [{ type: 'Fahrrad', min: 60 }] }); const C2 = Object.fromEntries(L.trophies(S).map((x) => [x.id, x])); assert.equal(C2.cm5.date, '2026-11-05'); assert.ok(!C2.cm10.date && !C2.c10.date);
+  for (const m of ['05', '06', '07', '09']) for (let i = 1; i < 11; i++) S.sessions.push({ id: 'u' + m + i, date: `2026-${m}-${String(i).padStart(2, '0')}`, start: 1, name: 'Cardio', entries: [], cardio: [{ type: 'Fahrrad', min: m === '06' && i === 1 ? 60 : 125 }] });
+  const U = (x) => L.trophies(x).find((q) => q.id === 'u_cardio'); assert.equal(U(S).have, 1); S.sessions.find((x) => x.id === 'u061').cardio[0].min = 125; assert.equal(U(S).date, '2026-07-10'); assert.equal(U(S).stufe, 4); assert.equal(L.trophies(S).filter((q) => q.ultra).length, 3); add(S, '2026-12-20', [[180, 2]]).entries[0].ex = 'kniebeuge'; assert.ok(!L.trophies(S).find((q) => q.id === 'u_total').have); add(S, '2026-12-21', [[220, 1]]).entries[0].ex = 'kreuzheben'; assert.equal(L.trophies(S).find((q) => q.id === 'u_total').date, '2026-12-21');
+  const T = L.trophies(L.emptyState()); assert.equal(new Set(T.map((x) => x.name)).size, T.length); assert.equal(new Set(T.map((x) => x.icon)).size, T.length); assert.equal(T.filter((x) => x.date).length, 0); console.log('ok ', T.length, 'Trophäen, jede mit eigenem Symbol');
 }

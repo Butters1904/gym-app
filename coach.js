@@ -2,7 +2,9 @@
 const lastPick = {};
 const pick = (key, list) => { let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === lastPick[key]) i = (i + 1) % list.length; lastPick[key] = i; return list[i]; };
 const daily = (list, salt = 0) => list[(daysBetween('2026-01-01', today()) + salt) % list.length];
-const setTxt = (s, ex) => `${s.w ? `${fmt(s.w)}\u00a0kg${ex.eq === 'kh' ? ' pro\u00a0Hand' : ''}\u00a0×\u00a0` : ''}${s.r}${s.w ? '' : s.r === 1 ? ' Wiederholung' : ' Wiederholungen'}`;
+const setTxt = (s, ex) => `${s.w ? `${fmt(s.w)}\u00a0kg${ex.eq === 'kh' ? ' pro\u00a0Hand' : ''}\u00a0×\u00a0` : ''}${s.r}${ex.zeit ? (s.r === 1 ? ' Sekunde' : ' Sekunden') : s.w ? '' : s.r === 1 ? ' Wiederholung' : ' Wiederholungen'}`;
+
+const workSetsN = (h) => h[h.length - 1]?.sets.length || 3;
 
 const Coach = {
   home(S, d) {
@@ -42,6 +44,7 @@ const Coach = {
     return daily(['Erledigt. Mehr wollte ich nicht hören.', 'Gut. Kein Rekord, aber du warst da.', 'Fertig. Iss was, schlaf, komm wieder.'], S.sessions.length);
   },
   trophy(t) {
+    if (t.ultra) return 'Die stand nirgends. Die kennt fast keiner. Ich verneige mich, und das mache ich sonst nie.';
     return { 0: 'Du hast es dir vorgenommen und geliefert. So geht das.', 1: pick('t1', ['Bronze. Ein Anfang. Werd nicht bequem.', 'Schön. Jetzt will ich Silber sehen.', 'Verdient. Weiter.']), 2: pick('t2', ['Silber. Langsam nehme ich dich ernst.', 'Das schaffen nicht viele. Respekt.']), 3: pick('t3', ['Gold. Du bist eine Maschine, und das sage ich nicht oft.', 'Gold! Häng dir das an die Wand.']), 4: 'Platin. Ich habe dir nichts mehr beizubringen. Fast nichts.' }[t.stufe];
   },
   // Kommentar zur Pause, nur bei Ausreißern und höchstens einmal pro Übung
@@ -57,6 +60,36 @@ const Coach = {
     if (heavy(ex)) return rir === 0 ? { tone: 'hart', head: 'Alles rausgeholt', text: pick('reh', ['Ego-Tag, was? Einmal ist in Ordnung. Sonst lässt du bei schweren Übungen eine oder zwei drin.', 'Mutig. Bei schweren Übungen reicht mir knapp davor.']) } : { tone: 'ok', head: `${rir === 1 ? 'Eine' : 'Zwei'} übrig`, text: 'Genau richtig für eine schwere Übung.' };
     if (rir === 0) return { tone: 'ok', head: 'Alles rausgeholt', text: pick('re0', ['So will ich das sehen.', 'Nichts übrig. Sauber.']) };
     return letzter && rir === 2 ? { tone: 'hart', head: 'Zwei übrig', text: 'Im letzten Satz einer kleinen Übung darfst du bis zum Ende gehen.' } : { tone: 'ok', head: `${rir === 1 ? 'Eine' : 'Zwei'} übrig`, text: 'Passt. Knapp davor reicht.' };
+  },
+  // Tipps bei Stillstand, passend zur Übung und zu den eigenen Zahlen. Der erste ist der wichtigste; hilft er nicht, rückt der nächste nach.
+  tips(S, id, p) {
+    const ex = getEx(S, id), hv = heavy(ex), { w, r } = { w: p.top.w || 0, r: p.top.r }, h = history(S, id), n0 = Math.max(1, workSetsN(h)), out = [];
+    const pull = ['klimmzuege', 'klimmzuege_unter', 'klimmzuege_neutral'].includes(id), area = areaOf(ex.prim[0]), from = addDays(today(), -27), list = S.sessions.filter((x) => x.date >= from), first = sorted(S)[0]?.date || today();
+    const weeks = Math.min(4, Math.max(1, (daysBetween(first, today()) + 1) / 7)), wk = Math.round((areaSets(S, list)[area] || 0) / weeks);
+    const ps = mean(rests(S, S.sessions).filter((x) => x.ex === id).slice(-8).map((x) => x.sec)), rv = h.flatMap((x) => x.sets).filter((x) => x.rir != null).slice(-6), min = REST[hv].min;
+    if (ps && ps < min) out.push({ head: 'Länger Pause machen', text: `Du machst hier im Schnitt ${mmss(Math.round(ps))}. Nimm dir mindestens ${mmss(min)}, dann geht im nächsten Satz mehr.`, why: 'Trainierte Männer wurden mit 3 Minuten Pause stärker als mit 1 Minute.', src: 'Schoenfeld und andere, 2016' });
+    if (rv.length >= 3 && mean(rv.map((x) => x.rir)) >= 2.5) out.push({ head: 'Näher ans Ende gehen', text: 'Du hörst oft auf, wenn noch drei gehen. Mach weiter, bis nur noch eine oder zwei drin sind.', why: 'Je näher am Ende, desto mehr Muskelaufbau. Für reine Kraft war der Unterschied klein.', src: 'Robinson und andere, 2024, 55 Studien' });
+    if (pull) {
+      const many = { head: 'Mehr Sätze, weniger pro Satz', text: `Mach ${Math.max(5, n0 + 2)} Sätze mit ${Math.max(1, Math.floor(r / 2))}, statt jeden bis zum Ende. Nach drei bis vier Wochen testest du wieder, wie viele am Stück gehen.`, why: 'So steigert das US Marine Corps Klimmzüge: viele Sätze, höchstens halb so viele wie dein Maximum, selten bis zum Ende.', src: 'Klimmzug-Leitfaden des US Marine Corps, 2016' };
+      const neg = { head: 'Langsam ablassen', text: 'Häng am Schluss einen Satz dran: hochspringen und etwa fünf Sekunden lang ablassen, drei- bis fünfmal.', why: 'Hilft, wenn normale kaum gehen. In einer Untersuchung über zwölf Wochen kam am Ende dasselbe raus wie mit normalen Klimmzügen, nur langsamer. Viele brachen sie aber ab.', src: 'Eric Martin, California State University Monterey Bay' };
+      const kg = { head: 'Gewicht dranhängen', text: `Mach die ersten zwei Sätze mit ${fmt(ex.inc)} bis ${fmt(ex.inc * 2)} kg am Gürtel, danach normal weiter.`, why: 'Schweres Training steigert die Maximalkraft mehr als leichtes.', src: 'Schoenfeld und andere, 2017' };
+      out.push(...(r <= 4 ? [many, neg] : r >= 12 ? [kg, many] : [many, kg]));
+    } else if (ex.zeit) {
+      if (r >= 60) out.push({ head: 'Schwerer statt länger', text: `${r} Sekunden sind stark. Mach es schwerer, zum Beispiel mit Gewicht oder einer härteren Variante, und halt dafür kürzer.`, why: 'Für Kraft bringt mehr Widerstand mehr als lange leichte Belastung.', src: 'Schoenfeld und andere, 2017' });
+    } else if (ex.eq === 'kg' && !w) {
+      if (r >= 15) out.push({ head: 'Schwerer statt mehr', text: `${r} am Stück sind viel. Nimm Gewicht dazu oder eine schwerere Variante, bei der nur 8 bis 12 gehen.`, why: 'Für Kraft bringt mehr Widerstand mehr als viele leichte Wiederholungen. Muskeln wachsen mit beidem.', src: 'Schoenfeld und andere, 2017' });
+    } else {
+      const one = w * (1 + r / 30), big = Math.floor((one / (1 + 5 / 30)) * 0.98 / ex.inc) * ex.inc, back = [...BACKLIFTS, 'rdl', 'kreuzheben_gestreckt', 'good_mornings'].includes(id), jump = w ? Math.round((ex.inc / w) * 100) : 0;
+      if (jump > 5) out.push({ head: 'Erst Wiederholungen, dann Gewicht', text: `Von ${fmt(w)} auf ${fmt(w + ex.inc)} kg sind es gleich ${jump} %. Bleib bei ${fmt(w)} kg, bis in jedem Satz ${r + 2} gehen. Dann hoch.`, why: 'Mehr Wiederholungen oder mehr Gewicht: Beides brachte in acht Wochen fast gleich viel.', src: 'Plotkin und andere, 2022' });
+      if (hv && !back && r >= 7 && big > w) out.push({ head: 'Ein schwerer Satz zuerst', text: `Fang nach dem Aufwärmen mit ${fmt(big)} kg für etwa 5 an, wenn die Technik sitzt. Danach deine normalen Sätze.`, why: 'Schweres Training steigert die Maximalkraft mehr als leichtes.', src: 'Schoenfeld und andere, 2017' });
+      if (jump <= 5) out.push({ head: 'Erst Wiederholungen, dann Gewicht', text: `Bleib bei ${fmt(w)} kg und hol dir in einem Satz eine Wiederholung mehr. Nächstes Mal im zweiten. Gehen überall ${r + 1}, kommt Gewicht drauf.`, why: 'Mehr Wiederholungen oder mehr Gewicht: Beides brachte in acht Wochen fast gleich viel.', src: 'Plotkin und andere, 2022' });
+    }
+    if (wk < 12) out.push({ head: 'Ein Satz mehr', text: `${AREAS[area][0]}: zuletzt etwa ${wk} ${wk === 1 ? 'Satz' : 'Sätze'} pro Woche. Mach hier ${n0 + 1} statt ${n0}.`, why: 'Mehr Sätze pro Woche brachten etwas mehr Kraft. Der Unterschied war klein, aber messbar.', src: 'Ralston und andere, 2017, neun Studien' });
+    if (p.n >= 6 || !out.length) out.push({ head: 'Übung eine Zeit lang tauschen', text: 'Nimm für vier bis sechs Wochen eine ähnliche Übung für denselben Muskel, dann komm zurück.', why: 'Geplanter Wechsel kann Kraft und Muskeln helfen. Ständig wild zu wechseln bremst eher.', src: 'Kassiano und andere, 2022' });
+    // Das Ziel des Plans entscheidet über die Reihenfolge
+    const goal = goalOf(plan(S)), rank = (q) => (q.head.startsWith('Länger Pause') || q.head.startsWith('Näher ans') ? 0 : goal === 'kraft' && q.head.startsWith('Ein schwerer') ? 1 : goal === 'muskeln' && q.head === 'Ein Satz mehr' ? 1 : goal === 'muskeln' && q.head.startsWith('Ein schwerer') ? 3 : 2);
+    out.sort((q, z) => rank(q) - rank(z));
+    const k = Math.floor((p.n - STUCK) / 2) % out.length; return [...out.slice(k), ...out.slice(0, k)].slice(0, 3);
   },
   restVerdict(l) {
     const hv = mean(l.filter((x) => x.heavy).map((x) => x.sec)), is = mean(l.filter((x) => !x.heavy).map((x) => x.sec));
@@ -87,7 +120,7 @@ const Coach = {
       const stuck = stagnant(S, p.from, p.to)[0], weak = planAreas(S).map((m) => [m, s.muscles[m] || 0]).sort((a, b) => a[1] - b[1])[0];
       const full = p.kind !== 'week' || s.count >= goalFor(S, p.from);
       if (p.kind === 'week' && weak && weak[1] < 6 && full) out.push(`${AREAS[weak[0]][0]}: ${weak[1] ? `nur ${fmt(weak[1], 1)} Sätze` : 'kein einziger Satz'}. ${next} machst du da mehr.`);
-      else if (stuck) out.push(`${getEx(S, stuck).name} kommt seit drei Trainings nicht vom Fleck. ${next} eine Wiederholung mehr, egal wie.`);
+      else if (stuck) out.push(`${getEx(S, stuck).name}: vier Trainings ohne Steigerung. Mein Tipp dazu steht in der Übung.`);
       else if (p.kind !== 'week' && weak && full) out.push(`Am wenigsten kam ${AREAS[weak[0]][0]} dran, mit ${fmt(weak[1], 1)} Sätzen. ${next} mehr davon.`);
       else if (full) out.push(`${next} genauso. Nur schwerer.`);
     }
