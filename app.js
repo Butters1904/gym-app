@@ -1,4 +1,4 @@
-const VERSION = '1.11.0';
+const VERSION = '1.12.0';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let S = emptyState();
@@ -122,13 +122,17 @@ const lv = (f, k) => (f.prim.includes(k) ? 3 : f.sec.includes(k) ? 2 : f.ter.inc
 const views = {
   start() {
     const n = ui.obDays;
+    if (ui.cp) return cpView();
     if (!ui.obStep) return `<div class="hero">${flame(92, '#EB2833')}<h1 style="margin-top:18px">Dein Gym. Deine Regeln.</h1><p class="mu" style="margin-top:6px">Na ja. Die Regeln macht der Trainer.</p></div>
       ${PREVIEW ? '<div class="pn sm">Das ist die Vorschau zum Ausprobieren. Trag hier noch keine echten Daten ein, die bleiben nur in der fertigen App auf deinem Startbildschirm sicher.</div>' : ''}
       <label for="obname">Wie heißt du?</label><input id="obname" type="text" autocomplete="off" value="${esc(S.profile.name)}" data-i="name">
-      <div class="lab">Wie oft gehst du pro Woche?</div><div class="seg on-bg">${[2, 3, 4, 5].map((k) => `<button data-a="obDays" data-n="${k}" ${press(n === k)}>${k}</button>`).join('')}</div>
-      <button class="btn pri" style="margin-top:24px" data-a="obNext">Weiter</button>
-      <button class="txt" style="margin-top:8px" data-a="import">Ich habe schon eine Sicherung</button>`;
-    return `<div class="head"><button class="back" data-a="obBack" aria-label="Zurück">${ic('back', 26)}</button><h1 class="grow">Dein Plan</h1></div><p class="mu" style="margin-top:6px">Der Trainer schlägt vor. Ändern kannst du alles, jederzeit.</p><div class="lab" style="margin-bottom:0">Trainings pro Woche</div>${tplCards(n)}<button class="btn out" style="margin-top:14px" data-a="ownPlan">Ich baue selbst einen</button>`;
+      <div class="lab">Wie willst du starten?</div>
+      <button class="opt pri" data-a="cpStart">${ic('whistle', 26)}<span class="grow"><b>Der Trainer baut mir einen Plan</b><span>Ein paar kurze Fragen, dann steht dein Plan</span></span>${ic('next', 20)}</button>
+      <button class="opt" data-a="ownPlan" data-k="eintragen">${ic('list', 26)}<span class="grow"><b>Ich habe schon einen Plan</b><span>Du trägst deine Tage und Übungen ein</span></span>${ic('next', 20)}</button>
+      <button class="opt" data-a="ownPlan">${ic('plus', 26)}<span class="grow"><b>Ich baue selbst einen</b><span>Leer anfangen und Übungen aussuchen</span></span>${ic('next', 20)}</button>
+      <button class="txt" style="margin-top:8px" data-a="obNext">Fertige Vorlagen ansehen</button>
+      <button class="txt" data-a="import">Ich habe schon eine Sicherung</button>`;
+    return `<div class="head"><button class="back" data-a="obBack" aria-label="Zurück">${ic('back', 26)}</button><h1 class="grow">Dein Plan</h1></div><p class="mu" style="margin-top:6px">Der Trainer schlägt vor. Ändern kannst du alles, jederzeit.</p><div class="lab">Trainings pro Woche</div><div class="seg on-bg">${[2, 3, 4, 5].map((k) => `<button data-a="obDays" data-n="${k}" ${press(n === k)}>${k}</button>`).join('')}</div>${tplCards(n)}<button class="btn out" style="margin-top:14px" data-a="ownPlan">Ich baue selbst einen</button>`;
   },
   heute() {
     const d = nextDay(S), st = streak(S), pause = activePause(S), a = S.active, done = S.sessions.some((x) => x.date === today() && isStrength(x));
@@ -150,11 +154,12 @@ const views = {
       <div class="dockbar">${a ? `<button class="btn pri" data-a="resume">Weiter trainieren <span id="clock">${clock()}</span></button>` : pause ? '<button class="btn ice" data-a="fit">Ich bin wieder fit</button>' : `<button class="btn pri" data-a="begin" ${d && d.items.length ? '' : 'disabled style="opacity:.4"'}>${done ? 'Noch ein Training starten' : 'Training starten'}</button>`}</div>`;
   },
   plaene() {
-    const p = plan(S); if (!p) return `${head('Dein Plan')}<p class="mu" style="margin-top:8px">Noch kein Plan. Der Trainer hilft dir.</p>${tplCards(ui.obDays)}<button class="btn out" style="margin-top:14px" data-a="ownPlan">Eigenen Plan bauen</button>`;
+    const p = plan(S); if (!p) return `${head('Dein Plan')}<p class="mu" style="margin-top:8px">Noch kein Plan. Der Trainer hilft dir.</p><button class="btn pri" style="margin-top:12px" data-a="cpStart">${ic('whistle', 20)}Trainer baut mir einen Plan</button>${tplCards(ui.obDays)}<button class="btn out" style="margin-top:14px" data-a="ownPlan">Eigenen Plan bauen</button>`;
     const d = p.days.find((x) => x.id === ui.dayId) || nextDay(S) || p.days[0], nx = nextDay(S), n = p.days.length;
     ui.dayId = d?.id;
     return `${head('Dein Plan')}
       <button class="row" style="width:100%;margin-top:4px;min-height:44px;gap:6px" data-a="sheet" data-v="plaene"><span class="b grow" style="overflow-wrap:anywhere">${esc(p.name)}</span><span class="sm mu">wechseln</span>${ic('down', 18)}</button>
+      <button class="cpbtn" data-a="cpStart">${ic('whistle', 18)}Mit dem Trainer neu erstellen</button>
       <div class="row" style="gap:8px;font-size:15px">${flame(22, '#EB2833')}<span>${!n ? 'Leg deinen ersten Trainingstag an' : goalNow(S) === n ? `${pl(n, 'Tag', 'Tage')} im Plan, also ${pl(n, 'Training', 'Trainings')} pro Woche` : `${pl(n, 'Tag', 'Tage')} im Wechsel, ${pl(goalNow(S), 'Training', 'Trainings')} pro Woche`}</span></div>
       <button class="row" style="gap:8px;font-size:15px;min-height:44px" data-a="sheet" data-v="zielart"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#EB2833" stroke-width="2" aria-hidden="true">${SY.aim}</svg><span>Ziel: <b class="b">${GOALS[goalOf(p)][0]}</b></span><span class="sm mu">ändern</span></button>
       <div class="days">${p.days.map((x) => `<button data-a="day" data-id="${x.id}" ${press(x === d)}>${esc(x.name)}<span>${x === nx ? 'dran' : pl(x.items.length, 'Übung', 'Übungen')}</span></button>`).join('')}${n < 7 ? `<button class="plus" data-a="addDay" aria-label="Trainingstag hinzufügen">${ic('plus', 22)}</button>` : ''}</div>
@@ -280,6 +285,7 @@ const views = {
       ${k !== 'count' && k !== 'records' && str.length ? `<div class="pn row between"><span class="mu">Im Schnitt pro Training</span><b class="b">${f(Math.round(all[k] / str.length))}</b></div>` : ''}
       ${!str.length ? '<p class="mu" style="margin-top:14px">Noch keine Trainings. Nach dem ersten siehst du hier mehr.</p>' : k === 'records' ? recList() : extraStats(k, str, f) + (k === 'volume' ? totalBox(all.volume) : '')}`;
   },
+  trainer() { return ui.cp ? cpView() : views.plaene(); },
   neues() {
     return `${headBack('Was ist neu')}${CHANGES.map(([v, l], k) => `<div class="pn"><div class="row between"><h3>Version ${v}</h3>${k === 0 ? '<span class="mu xs">aktuell</span>' : ''}</div><ul class="chg">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}`;
   },
@@ -335,6 +341,7 @@ function ppCard() {
 }
 // Was ist neu: zeigt nach einem Update kurz die Änderungen, im Profil alle
 const CHANGES = [
+  ['1.12.0', ['Der Trainer baut dir einen Plan: ein paar Fragen zu Zielen, Schwerpunkt, Zeit und Erfahrung', 'Ziele mischen, bis zu drei: Muskeln, Bühne, Kraft, Abnehmen, Bauch, Ausdauer, Fit', 'Knie, Rücken oder Schulter schonen und Übungen weglassen', 'Unter „Pläne“ jederzeit „Mit dem Trainer neu erstellen“']],
   ['1.11.0', ['„Los“ vor jedem Satz: Pausen und Satzdauer werden jetzt genau gemessen', 'Pausen pro Übung und Wechselzeit im Verlauf', 'Nach dem Training: Wie schwer war das eigentlich? Mit Vergleichen', 'Gesamtzähler mit Marken unter „Bewegtes Gewicht“', 'Drücken und Ziehen, Rekorde pro Monat, Vergleich zur Vorwoche', '„Seit Start“ auf der Übungsseite nach drei Monaten', 'Übersicht zum Teilen im Verlauf', 'Diese Seite: Was ist neu']],
   ['1.10.0', ['Figur mit Seitenansicht und Zoom', 'Training startet mit einem Satz, Bestwert als Vorschlag', 'Plus und Minus für Wiederholungen', 'Auf „Heute“ nach links wischen: nur für heute raus', 'Dips im Push-Tag']],
   ['1.9.0', ['Muskelsuche mit drehbarer Figur', 'Favoriten mit Stern', 'Level von Lauch bis Markus Rühl', 'Legenden-Trophäen mit echten Sprüchen', 'Fortschrittsfotos beim Körpergewicht']],
@@ -359,6 +366,25 @@ async function shareCanvas(kd) {
   return c;
 }
 const shareBuild = async () => { ui.shareC = await shareCanvas(cur().kd || 'week'); ui.shareUrl = ui.shareC.toDataURL('image/png'); render(); };
+// Fragebogen: Der Trainer baut den Plan. Eine Frage pro Seite, große Knöpfe, alles für jeden gleich.
+const CP_STEPS = 7;
+function cpView() {
+  const c = ui.cp, q = c.a, st = c.step, opt = (act, v, on, title, sub, icon) => `<button class="opt" data-a="${act}" data-v="${v}" aria-pressed="${on}">${icon ? ic(icon, 24) : ''}<span class="grow"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="tick">${on ? ic('check', 18, 3) : ''}</span></button>`;
+  const top = `<div class="head"><button class="back" data-a="cpBack" aria-label="Zurück">${ic('back', 26)}</button><div class="grow"><div class="mu xs">${st < CP_STEPS - 1 ? `Frage ${st + 1} von ${CP_STEPS - 1}` : 'Dein Plan'}</div><i class="prog" style="display:block;margin-top:6px"><b style="width:${Math.round(((st + 1) / CP_STEPS) * 100)}%"></b></i></div></div>`;
+  const next = (okk, label = 'Weiter') => `<button class="btn pri" style="margin-top:22px" data-a="cpNext" ${okk ? '' : 'disabled'}>${label}</button>`;
+  if (st === 0) return `${top}<h1 class="cpq">Was willst du erreichen?</h1><p class="mu">Bis zu drei. Der Trainer mischt daraus deinen Plan.</p>${CP_GOALS.map(([k, l]) => opt('cpGoal', k, q.goals.includes(k), l, { muskeln: 'Mehr Muskeln, sichtbar mehr Form', buehne: 'Bodybuilding, so viel Muskel wie möglich', kraft: 'Schwerer heben, egal wie es aussieht', abnehmen: 'Fett verlieren, Muskeln behalten', bauch: 'Starker, sichtbarer Bauch', ausdauer: 'Mehr Puste, länger durchhalten', fit: 'Gesund bleiben, wenig Zeit' }[k])).join('')}${next(q.goals.length)}`;
+  if (st === 1) return `${top}<h1 class="cpq">Was soll besonders wachsen?</h1><p class="mu">Bis zu drei, oder alles gleich.</p>${opt('cpFocus', '', !q.focus.length, 'Alles gleich', 'Ausgewogen von Kopf bis Fuß')}<div class="cpgrid">${CP_FOCUS.map(([k, l]) => `<button class="chipbig" data-a="cpFocus" data-v="${k}" aria-pressed="${q.focus.includes(k)}">${l}</button>`).join('')}</div>${next(true)}`;
+  if (st === 2) return `${top}<h1 class="cpq">Wie oft und wie lange?</h1><div class="lab">Trainings pro Woche</div><div class="seg on-bg">${[2, 3, 4, 5, 6].map((k) => `<button data-a="cpDays" data-n="${k}" ${press(q.days === k)}>${k}</button>`).join('')}</div><div class="lab">Zeit pro Training</div><div class="seg on-bg">${[[45, '45 Min.'], [60, '1 Std.'], [75, 'Länger']].map(([k, l]) => `<button data-a="cpMins" data-n="${k}" ${press(q.mins === k)}>${l}</button>`).join('')}</div><p class="mu sm" style="margin-top:10px">Lieber ehrlich als ehrgeizig. Ein Plan, den du durchziehst, schlägt jeden perfekten Plan.</p>${next(true)}`;
+  if (st === 3) return `${top}<h1 class="cpq">Wie lange trainierst du schon?</h1>${CP_LEVEL.map(([k, l, sub]) => opt('cpLevel', k, q.level === k, l, sub)).join('')}${next(q.level)}`;
+  if (st === 4) return `${top}<h1 class="cpq">Wo trainierst du?</h1>${CP_WHERE.map(([k, l, sub]) => opt('cpWhere', k, q.where === k, l, sub)).join('')}${next(q.where)}`;
+  if (st === 5) return `${top}<h1 class="cpq">Was soll der Trainer weglassen?</h1><p class="mu">Tipp an, was nicht geht. Sonst einfach weiter.</p><div class="cpgrid">${CP_AVOID.map(([k, l]) => `<button class="chipbig" data-a="cpAvoid" data-v="${k}" aria-pressed="${q.avoid.includes(k)}">${l}</button>`).join('')}</div>${next(true, 'Plan bauen')}`;
+  const p = c.plan || (c.plan = coachPlan(q));
+  return `${top}<h1 class="cpq">${esc(p.name)}</h1><div class="pn" style="background:#fff;color:var(--bg)"><div class="row b" style="gap:8px">${ic('whistle', 22)}Warum so</div>${p.why.map((t) => `<p style="margin-top:6px">${esc(t)}</p>`).join('')}</div>
+    ${p.days.map((d) => `<div class="pn"><h3>${esc(d.name)}</h3>${d.items.map((i) => `<div class="li" style="min-height:52px">${mini(getEx(S, i.ex))}<span class="grow n">${esc(getEx(S, i.ex).name)}</span><span class="mu sm" style="white-space:nowrap">${i.sets} × ${i.reps}${getEx(S, i.ex).zeit ? ' Sek.' : ''}</span></div>`).join('')}${d.cardio ? `<div class="li" style="min-height:52px"><span class="mini" style="display:flex;align-items:center;justify-content:center;color:#FF3B45">${ic('heart', 22)}</span><span class="grow n">${esc(d.cardio.type)}</span><span class="mu sm">${d.cardio.min} Min.</span></div>` : ''}</div>`).join('')}
+    <button class="btn pri" style="margin-top:18px" data-a="cpUse">Plan übernehmen</button><button class="txt" data-a="cpRedo">Antworten ändern</button><p class="mu xs" style="text-align:center;margin-top:6px">Danach kannst du jede Übung tauschen, löschen oder dazunehmen.</p>`;
+}
+const cpGo = (st) => { ui.cp.step = st; if (st < CP_STEPS - 1) ui.cp.plan = null; render(false); scrollTo(0, 0); };
+const cpToggle = (l, v, max) => { const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else { if (l.length >= max) return toast(`Höchstens ${max}. Tipp eins an, um es abzuwählen.`); l.push(v); } render(); };
 // Abschluss: Wie schwer war das eigentlich? Und eine neue Marke seit Start, wenn eine geknackt wurde
 const seedOf = (s) => [...String(s.id)].reduce((q, c) => q + c.charCodeAt(0), 0);
 function finBox(s) {
@@ -686,6 +712,13 @@ const A = {
     if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} return; }
     const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Bild gespeichert.'); },
   neuAll: () => { closeSheet(); push({ v: 'neues' }); },
+  cpStart: () => { const last = S.coachAnswers || {}; ui.cp = { step: 0, a: { goals: [...(last.goals || [])], focus: [...(last.focus || [])], days: last.days || ui.obDays || 3, mins: last.mins || 60, level: last.level || null, where: last.where || null, avoid: [...(last.avoid || [])] } }; closeSheet(); if (S.onboarded) push({ v: 'trainer' }); render(false); scrollTo(0, 0); },
+  cpBack: () => { if (ui.cp.step > 0) return cpGo(ui.cp.step - 1); ui.cp = null; if (S.onboarded) pop(); else render(false); },
+  cpNext: () => cpGo(ui.cp.step + 1), cpRedo: () => cpGo(0),
+  cpGoal: (d) => cpToggle(ui.cp.a.goals, d.v, 3), cpFocus: (d) => (d.v ? cpToggle(ui.cp.a.focus, d.v, 3) : ((ui.cp.a.focus = []), render())), cpAvoid: (d) => cpToggle(ui.cp.a.avoid, d.v, 9),
+  cpDays: (d) => { ui.cp.a.days = +d.n; render(); }, cpMins: (d) => { ui.cp.a.mins = +d.n; render(); },
+  cpLevel: (d) => { ui.cp.a.level = d.v; render(); setTimeout(() => ui.cp?.step === 3 && cpGo(4), 180); }, cpWhere: (d) => { ui.cp.a.where = d.v; render(); setTimeout(() => ui.cp?.step === 4 && cpGo(5), 180); },
+  cpUse: () => { const p = ui.cp.plan; if (!p) return; S.coachAnswers = { ...ui.cp.a }; delete p.why; S.plans.push(p); S.planId = p.id; S.nextDayId = null; ui.dayId = null; S.onboarded = true; syncGoal(S); ui.cp = null; save(); ui.stack = []; ui.tab = 'plaene'; render(false); scrollTo(0, 0); toast('Plan übernommen. Viel Spaß beim ersten Training.'); },
   allT: () => { ui.allT = !ui.allT; render(); },
   setZiel: (d) => { plan(S).goal = d.v; save(); drawSheet(); render(); }, useZiel: () => { planReps(S, plan(S).days, goalOf(plan(S))).forEach((q) => (q.i.reps = q.to)); save(); closeSheet(); render(); toast('Übernommen.'); },
   perWeek: (d) => { const p = plan(S), n = Math.min(7, Math.max(1, goalNow(S) + +d.n)); p.perWeek = n === p.days.length ? null : n; syncGoal(S); save(); drawSheet(); render(); },

@@ -1,7 +1,7 @@
 // Prüft die Rechenlogik: node test.js
 const fs = require('fs'), assert = require('assert');
-const src = ['muscles', 'exercises', 'howto', 'logic', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
-const L = new Function(src + '\nreturn {compare,milestone,pushPull,sinceStart,switches,level,rankFor,LEVELS,station,similar,HOW,planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
+const src = ['muscles', 'exercises', 'howto', 'logic', 'coachplan', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
+const L = new Function(src + '\nreturn {areaOf,coachPlan,CP_GOALS,CP_FOCUS,CP_AVOID,CP_POOL,CP_BAN,areaSets,compare,milestone,pushPull,sinceStart,switches,level,rankFor,LEVELS,station,similar,HOW,planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok  ' + name); };
 const mk = (goal = 3) => { const S = L.emptyState(); S.plans = [{ id: 'p', name: 'P', days: Array.from({ length: goal }, (_, i) => ({ id: 'd' + i, name: 'T' + i, items: [{ ex: 'bankdruecken', sets: 3, reps: 8 }] })) }]; S.planId = 'p'; S.goalLog = [{ from: '2026-01-05', goal }]; return S; };
 let k = 0; const add = (S, date, sets, ex = 'bankdruecken', dayId = 'd0') => { const s = { id: 's' + k++, date, start: +new Date(date + 'T12:00'), dayId, name: '', minutes: 60, entries: [{ ex, n: 3, reps: 8, sets: sets.map(([w, r, warm]) => ({ w, r, warm: !!warm, done: true })) }], cardio: [] }; S.sessions.push(s); return s; };
@@ -106,3 +106,19 @@ console.log(`${n} Prüfungen bestanden`);
   assert.equal(L.milestone(1200).next[1], 'ein VW Golf'); assert.equal(L.milestone(50000).done[0], 42000);
   const S = mk(); add(S, '2026-01-10', [[80, 8], [80, 8]]); const pp = L.pushPull(S, S.sessions); assert.equal(pp.push, 2); assert.equal(pp.pull, 0);
   console.log('ok  Vergleiche, Marken, Drücken und Ziehen:', v[2]); }
+{ // Trainer baut den Plan
+  const G = L.CP_GOALS.map((g) => g[0]), all = Object.values(L.CP_POOL).flat(); all.forEach((id) => assert.ok(L.getEx(mk(), id), 'fehlt: ' + id));
+  let n = 0;
+  for (const where of ['gym', 'kh', 'kg']) for (const level of ['neu', 'mittel', 'lang']) for (let days = 2; days <= 6; days++) for (const mins of [45, 60, 75])
+    for (const goals of [...G.map((g) => [g]), ['buehne', 'kraft'], ['bauch', 'abnehmen'], ['muskeln', 'kraft', 'abnehmen'], ['ausdauer', 'bauch']]) for (const avoid of [[], ['knie', 'ruecken'], ['schulter', 'klimmzuege', 'dips']]) {
+      const focus = n % 3 ? [] : ['po', 'arme'], p = L.coachPlan({ goals, focus, days, mins, level, where, avoid }); n++;
+      const ban = new Set(avoid.flatMap((k) => L.CP_BAN[k]));
+      assert.equal(p.days.length, days);
+      p.days.forEach((d) => { assert.ok(d.items.length >= (where === 'kg' ? 3 : 4), `${where} ${level} ${days} ${goals} ${avoid}: ${d.name} hat ${d.items.length}`); assert.equal(new Set(d.items.map((i) => i.ex)).size, d.items.length);
+        d.items.forEach((i) => { const ex = L.getEx(mk(), i.ex); assert.ok(ex && !ban.has(i.ex)); assert.ok(where === 'gym' || (where === 'kh' ? ['kh', 'kg'] : ['kg']).includes(ex.eq), i.ex); assert.ok(i.sets >= 2 && i.sets <= 5 && i.reps >= 4); }); });
+      if (where === 'gym' && level !== 'neu' && days >= 3 && goals.includes('muskeln') && !goals.includes('abnehmen') && !goals.includes('ausdauer')) { const S = mk(), fake = { entries: p.days.flatMap((d) => d.items.map((i) => ({ ex: i.ex, sets: Array.from({ length: i.sets }, () => ({ w: 10, r: 10, done: true })) }))), cardio: [], date: '2026-01-01' };
+        const a = {}; fake.entries.forEach((e) => { const ar = L.areaOf(L.getEx(S, e.ex).prim[0]); a[ar] = (a[ar] || 0) + e.sets.length; }); for (const m of ['brust', 'ruecken', 'quads', 'schultern']) assert.ok(a[m] >= 4 && a[m] <= (m === "ruecken" ? 28 : 22), `${m}: ${a[m]} Sätze bei ${days} Tagen ${mins} Min ${avoid}`); }
+    }
+  const ex = L.coachPlan({ goals: ['buehne', 'kraft'], focus: ['schultern'], days: 4, mins: 75, level: 'lang', where: 'gym', avoid: [] });
+  console.log('ok  Trainer baut Pläne,', n, 'Kombinationen geprüft. Beispiel:', ex.name, '|', ex.days.map((d) => d.name + ': ' + d.items.map((i) => `${i.ex} ${i.sets}x${i.reps}`).join(', ')).join(' || '));
+}
