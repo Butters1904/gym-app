@@ -1,6 +1,6 @@
 // ---- Level mit EP: 100 Level, sechs Ränge. Stärke zählt mit: Trophäen und Rekorde bringen viel EP, jede gibt es nur einmal.
 // Wer nur regelmäßig geht, braucht etwa drei Jahre bis Level 100, wer dazu stark ist eher anderthalb.
-const RANKS = [[1, 'Lauch'], [10, 'Anfänger'], [25, 'Pumper'], [40, 'Ronnie Coleman'], [60, 'Mini-Arnold'], [80, 'Markus Rühl']];
+const RANKS = [[1, 'Lauch'], [10, 'Anfänger'], [25, 'Disco-Pumper'], [40, 'Ronnie Coleman'], [60, 'Mini-Arnold'], [80, 'Markus Rühl']];
 const LV_MAX = 100, LV_A = 187.4, LV_B = 12.595;
 const epFor = (lv) => Math.round(LV_A * (lv - 1) + LV_B * (lv - 1) ** 2); // EP, die man für dieses Level insgesamt braucht
 const lvOf = (ep) => { let l = 1; while (l < LV_MAX && ep >= epFor(l + 1)) l++; return l; };
