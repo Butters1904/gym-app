@@ -204,15 +204,29 @@ function heavy(ex) {
   return a.size >= 3 || (a.size === 2 && (['ruecken', 'quads', 'po', 'beinbeuger'].includes(p) || (p === 'schultern' && a.has('trizeps'))));
 }
 const REST = { true: { min: 120, max: 300 }, false: { min: 90, max: 240 } };
-function restBefore(entry, set) {
+// Sekunden pro Wiederholung, wenn kein „Los“ getippt wurde: schwere Grundübungen dauern länger
+const repSec = (ex) => (!ex ? REP_SEC : ex.zeit ? 1 : heavy(ex) ? 4 : REP_SEC);
+// Mit „Los“ (set.s) ist die Pause genau: Haken des Satzes davor bis „Los“. Sonst Haken bis Haken minus geschätzte Satzdauer.
+// Quatschen zählt mit. Nur über 30 Minuten ist es sicher vergessenes Abhaken.
+function restBefore(entry, set, exact) {
   if (!set.t || set.warm) return null;
   const prev = entry.sets.filter((s) => s !== set && s.done && s.t && s.t <= set.t).sort((a, b) => b.t - a.t)[0]; if (!prev || prev.warm) return null;
-  const sec = Math.round((set.t - prev.t) / 1000 - (LIB[entry.ex]?.zeit ? 1 : REP_SEC) * (set.r || 0));
-  return sec >= 10 && sec <= 900 ? sec : null; // kürzer: nur nachgehakt, länger: vergessen
+  const sec = set.s && set.s >= prev.t ? Math.round((set.s - prev.t) / 1000) : Math.round((set.t - prev.t) / 1000 - repSec(LIB[entry.ex]) * (set.r || 0));
+  if (exact) exact.v = !!(set.s && set.s >= prev.t);
+  return sec >= 10 && sec <= 1800 ? sec : null;
+}
+// Dauer eines Satzes, nur mit „Los“
+const setSec = (x) => (x.s && x.t && x.t > x.s ? Math.round((x.t - x.s) / 1000) : null);
+// Wechsel: letzter Haken einer Übung bis zum ersten Satz der nächsten (nicht bei Supersätzen)
+function switches(S, list) {
+  const out = [];
+  list.forEach((x) => x.entries.forEach((e, i) => { const n = x.entries[i + 1]; if (!n || e.ss) return; const a = e.sets.filter((q) => q.done && q.t).map((q) => q.t), f = n.sets.filter((q) => q.done && q.t).sort((p, q) => p.t - q.t)[0]; if (!a.length || !f) return;
+    const sec = Math.round(((f.s || f.t - repSec(LIB[n.ex]) * (f.r || 0) * 1000) - Math.max(...a)) / 1000); if (sec >= 10 && sec <= 1800) out.push({ sec, date: x.date }); }));
+  return out;
 }
 function rests(S, list) {
   const out = [];
-  list.forEach((x) => x.entries.forEach((e, i) => { if (e.ss || x.entries[i - 1]?.ss) return; const h = heavy(getEx(S, e.ex)); e.sets.forEach((s) => { const sec = s.done && restBefore(e, s); if (sec) out.push({ sec, heavy: h, date: x.date, ex: e.ex }); }); }));
+  list.forEach((x) => x.entries.forEach((e, i) => { if (e.ss || x.entries[i - 1]?.ss) return; const h = heavy(getEx(S, e.ex)); e.sets.forEach((s) => { const xa = {}, sec = s.done && restBefore(e, s, xa); if (sec) out.push({ sec, heavy: h, date: x.date, ex: e.ex, exact: xa.v }); }); }));
   return out;
 }
 const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
@@ -279,6 +293,45 @@ function rankFor(S, mus) {
   const lvl = (e, m) => (e.prim.includes(m) ? 3 : e.sec.includes(m) ? 2 : (e.ter || []).includes(m) ? 1 : 0);
   return all.map((e) => { const ls = mus.map((m) => lvl(e, m)), best = Math.max(...ls); return { e, best, score: ls.reduce((a, b) => a + b, 0) * 10 + (TOP.includes(e.id) ? 4 : 0) + (S.fav[e.id] ? 3 : 0) - e.prim.filter((m) => !mus.includes(m)).length }; })
     .filter((x) => x.best > 0).sort((p, q) => q.best - p.best || q.score - p.score || p.e.name.localeCompare(q.e.name, 'de'));
+}
+// ---- Vergleiche: wie schwer ist das eigentlich? Ungefähre, gerundete Gewichte
+const OBJ = [
+  [17, 'ein Kasten Bier', 'einen Kasten Bier', 'Kästen Bier'], [70, 'eine Waschmaschine', 'eine Waschmaschine', 'Waschmaschinen'], [180, 'ein Gorilla', 'einen Gorilla', 'Gorillas'],
+  [450, 'ein Eisbär', 'einen Eisbären', 'Eisbären'], [480, 'ein Konzertflügel', 'einen Konzertflügel', 'Konzertflügel'], [600, 'ein Pferd', 'ein Pferd', 'Pferde'],
+  [700, 'eine Milchkuh', 'eine Milchkuh', 'Milchkühe'], [900, 'ein Smart', 'einen Smart', 'Smarts'], [1300, 'ein VW Golf', 'einen VW Golf', 'VW Golf'],
+  [1500, 'ein Nilpferd', 'ein Nilpferd', 'Nilpferde'], [2500, 'ein großer Geländewagen', 'einen großen Geländewagen', 'große Geländewagen'],
+  [4000, 'ein Asiatischer Elefant', 'einen Asiatischen Elefanten', 'Asiatische Elefanten'], [6000, 'ein Elefantenbulle', 'einen Elefantenbullen', 'Elefantenbullen'],
+  [8000, 'ein T-Rex', 'einen T-Rex', 'T-Rex'], [12000, 'ein Linienbus', 'einen Linienbus', 'Linienbusse'], [40000, 'ein voll beladener Sattelzug', 'einen voll beladenen Sattelzug', 'voll beladene Sattelzüge'],
+  [42000, 'ein leerer Airbus A320', 'einen leeren Airbus A320', 'leere Airbus A320'], [80000, 'ein ICE-Triebkopf', 'einen ICE-Triebkopf', 'ICE-Triebköpfe'],
+  [150000, 'ein Blauwal', 'einen Blauwal', 'Blauwale'], [180000, 'eine leere Boeing 747', 'eine leere Boeing 747', 'leere Boeing 747'],
+  [400000, 'ein voll beladener Jumbojet', 'einen voll beladenen Jumbojet', 'voll beladene Jumbojets'], [7300000, 'der ganze Eiffelturm aus Stahl', 'den ganzen Eiffelturm', 'Eiffeltürme']
+];
+const nice = (n) => (n < 10 ? Math.round(n * 2) / 2 : Math.round(n)).toLocaleString('de-DE');
+// Ein Vergleich für ein Gewicht, mit wechselnden Sätzen. seed sorgt dafür, dass nicht immer derselbe kommt.
+function compare(kgv, seed = 0) {
+  if (!kgv || kgv < 17) return '';
+  let c = OBJ.filter(([w]) => kgv / w >= 1 && kgv / w <= 12); if (!c.length) c = OBJ.filter(([w]) => kgv / w >= 1).slice(-1); if (!c.length) return '';
+  const [w, nom, acc, many] = c[Math.abs(Math.round(seed)) % c.length], n = kgv / w;
+  if (n < 1.25) return `So schwer wie ${nom}.`;
+  return [`Das sind ${nice(n)} ${many}.`, `Du hast ${nice(n)}-mal ${acc} gestemmt.`, `So viel wiegen ${nice(n)} ${many}.`][Math.abs(Math.round(seed / 3)) % 3];
+}
+// Gesamtzähler: welche Marke hast du zuletzt überholt, welche kommt als nächste?
+function milestone(total) { const m = OBJ.filter(([w]) => w >= 1000); return { done: m.filter(([w]) => total >= w).pop() || null, next: m.find(([w]) => total < w) || null }; }
+// ---- Drücken und Ziehen: Arbeitssätze nach Hauptmuskel der Übung
+const PUSH = ['brust_oben', 'brust', 'brust_unten', 'schulter_v', 'schulter_s', 'trizeps_l', 'trizeps_s'], PULL = ['lat_o', 'lat_u', 'rauten', 'trapez', 'schulter_h', 'bizeps_k', 'bizeps_l', 'brachialis'];
+function pushPull(S, list) {
+  let push = 0, pull = 0;
+  list.filter(isStrength).forEach((x) => x.entries.forEach((e) => { const p = getEx(S, e.ex).prim[0], n = workSets(e).length; if (PUSH.includes(p)) push += n; else if (PULL.includes(p)) pull += n; }));
+  return { push, pull };
+}
+// ---- Fortschritt seit Start: erst nach drei Monaten, in denen die Übung durchgehend dabei war
+const e1 = (t) => (t.w ? t.w * (1 + Math.min(t.r, 12) / 30) : t.r);
+function sinceStart(S, id) {
+  const h = history(S, id); if (h.length < 8) return null;
+  const first = h[0].session.date, last = h[h.length - 1].session.date; if (daysBetween(first, today()) < 90 || daysBetween(last, today()) > 35) return null;
+  for (let i = 1; i < h.length; i++) if (daysBetween(h[i - 1].session.date, h[i].session.date) > 35) return null;
+  const a = Math.max(...h.slice(0, 3).map((x) => e1(x.top))), b = Math.max(...h.slice(-3).map((x) => e1(x.top))); if (!a) return null;
+  return { pct: Math.round((b / a - 1) * 100), from: first };
 }
 // ---- Trophäen: werden immer aus den Daten berechnet, nie einzeln gespeichert
 // stufe: 1 Bronze, 2 Silber, 3 Gold, 4 Platin (0 = eigenes Ziel). sterne: wie selten innerhalb der Stufe, 1 bis 3

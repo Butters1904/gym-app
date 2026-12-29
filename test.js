@@ -1,7 +1,7 @@
 // Prüft die Rechenlogik: node test.js
 const fs = require('fs'), assert = require('assert');
 const src = ['muscles', 'exercises', 'howto', 'logic', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
-const L = new Function(src + '\nreturn {level,rankFor,LEVELS,station,similar,HOW,planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
+const L = new Function(src + '\nreturn {compare,milestone,pushPull,sinceStart,switches,level,rankFor,LEVELS,station,similar,HOW,planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok  ' + name); };
 const mk = (goal = 3) => { const S = L.emptyState(); S.plans = [{ id: 'p', name: 'P', days: Array.from({ length: goal }, (_, i) => ({ id: 'd' + i, name: 'T' + i, items: [{ ex: 'bankdruecken', sets: 3, reps: 8 }] })) }]; S.planId = 'p'; S.goalLog = [{ from: '2026-01-05', goal }]; return S; };
 let k = 0; const add = (S, date, sets, ex = 'bankdruecken', dayId = 'd0') => { const s = { id: 's' + k++, date, start: +new Date(date + 'T12:00'), dayId, name: '', minutes: 60, entries: [{ ex, n: 3, reps: 8, sets: sets.map(([w, r, warm]) => ({ w, r, warm: !!warm, done: true })) }], cardio: [] }; S.sessions.push(s); return s; };
@@ -52,7 +52,9 @@ console.log(`${n} Prüfungen bestanden`);
 }
 { // Pausen
   const S = mk(), t0 = 1e12, s = add(S, '2026-01-10', [[80, 8], [80, 8], [80, 8], [80, 8]]); s.entries[0].sets.forEach((x, i) => (x.t = t0 + [0, 204e3, 208e3, 3e6][i]));
-  assert.deepEqual(L.rests(S, [s]).map((x) => x.sec), [180]); // 204 s minus 8 × 3 s; zu kurz und vergessen zählen nicht
+  assert.deepEqual(L.rests(S, [s]).map((x) => x.sec), [172]); // 204 s minus 8 × 4 s (schwere Übung); zu kurz und vergessen (über 30 Min.) zählen nicht
+  s.entries[0].sets[1].s = t0 + 150e3; assert.deepEqual(L.rests(S, [s]).map((x) => [x.sec, x.exact]), [[150, true]]); delete s.entries[0].sets[1].s; // mit „Los“ genau
+  s.entries[0].sets[3].t = t0 + 208e3 + 1500e3; assert.equal(L.rests(S, [s]).length, 2); s.entries[0].sets[3].t = t0 + 3e6; // langes Quatschen zählt mit
   s.entries[0].sets[0].warm = true; assert.equal(L.rests(S, [s]).length, 0); s.entries[0].sets[0].warm = false; s.entries[0].ss = true; assert.equal(L.rests(S, [s]).length, 0);
   for (const [id, w] of [['bankdruecken', 1], ['kreuzheben', 1], ['latzug', 1], ['schulterdruecken', 1], ['kniebeuge', 1], ['bizepscurls', 0], ['hammercurls', 0], ['seitheben', 0], ['butterfly', 0], ['beinstrecker', 0], ['trizeps_kabel', 0], ['wadenheben', 0]]) assert.equal(L.heavy(L.LIB[id]), !!w, id);
   console.log('ok  Pausen werden aus den Haken berechnet');
@@ -99,3 +101,8 @@ console.log(`${n} Prüfungen bestanden`);
   const r = L.rankFor(S, ['brust_oben']).slice(0, 5).map((x) => x.e.id); assert.ok(r.includes('kh_schraegbank'), r.join()); assert.equal(L.rankFor(S, ['brust_oben'])[0].best, 3);
   const T = L.trophies(L.emptyState()).filter((x) => x.group === 'legende'); assert.equal(T.length, 7); assert.ok(T.filter((x) => x.quote).every((x) => x.who));
   console.log('ok  Level, Muskelsuche, Legenden:', r.join(', ')); }
+{ const v = [17, 350, 4200, 98000, 1e6].map((k) => L.compare(k, 3)); assert.ok(v.every((x) => x && !/einen eine|einen leere|undefined|NaN/.test(x)), v.join(' | '));
+  for (let sd = 0; sd < 40; sd++) for (const k of [20, 999, 5500, 64000]) assert.ok(L.compare(k, sd).length > 10);
+  assert.equal(L.milestone(1200).next[1], 'ein VW Golf'); assert.equal(L.milestone(50000).done[0], 42000);
+  const S = mk(); add(S, '2026-01-10', [[80, 8], [80, 8]]); const pp = L.pushPull(S, S.sessions); assert.equal(pp.push, 2); assert.equal(pp.pull, 0);
+  console.log('ok  Vergleiche, Marken, Drücken und Ziehen:', v[2]); }
