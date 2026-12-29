@@ -15,7 +15,7 @@ const today = () => iso(NOW());
 function emptyState() {
   return {
     schema: SCHEMA, onboarded: false,
-    profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false },
+    profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false, warmHint: true },
     custom: {}, meta: {}, plans: [], planId: null, goalLog: [],
     fav: {}, sessions: [], active: null, pauses: [], weights: [], goals: [], seen: {}, nextDayId: null, lastBackup: null, firstUse: today(),
     recovery: [] // Platz für Whoop: { date, score, quelle }
@@ -280,12 +280,6 @@ function areaSets(S, list) {
 }
 const planAreas = (S) => [...new Set((plan(S)?.days || []).flatMap((d) => d.items.flatMap((i) => getEx(S, i.ex).prim.map(areaOf))))];
 
-// ---- Level: zählt nur, wie oft du trainiert hast
-const LEVELS = [[0, 'Lauch'], [10, 'Anfänger'], [40, 'Pumper'], [100, 'Ronnie Coleman'], [200, 'Mini-Arnold'], [400, 'Markus Rühl']];
-function level(S, n = sorted(S).filter(isStrength).length) {
-  let i = 0; LEVELS.forEach(([m], k) => { if (n >= m) i = k; });
-  const next = LEVELS[i + 1]; return { n, i, name: LEVELS[i][1], next: next ? next[1] : null, need: next ? next[0] - n : 0, pct: next ? (n - LEVELS[i][0]) / (next[0] - LEVELS[i][0]) : 1 };
-}
 // ---- Muskelsuche: beste Übungen für bis zu drei Muskeln, die beste zuerst
 const TOP = ['latzug_einarmig', 'rudern_brust_ein', 'high_row', 'ueberzuege', 'ueberzuege_seil', 'ueberzug_ma', 'rueckenstrecker_rund', 'preacher', 'hammer_scott', 'bayesian', 'kh_schraegbank', 'kh_bankdruecken', 'kabel_fly_sitz', 'brustpresse', 'butterfly', 'kabel_reverse', 'beinbeuger_sitz', 'lat_maschine', 'kabel_seitheben', 'hackenschmidt', 'pendulum', 'trizeps_ueberkopf', 'face_pulls', 'wadenheben'];
 function rankFor(S, mus) {
@@ -347,7 +341,7 @@ const T_REC = [[1, 1, 1, 'Erster Rekord', 'up'], [10, 1, 2, 'Rakete', 'rocket'],
 const T_SETS = [[1000, 1, 3, '1.000 Sätze', 'biene'], [5000, 2, 3, '5.000 Sätze', 'pyramide'], [1e4, 3, 2, '10.000 Sätze', 'turm']];
 const T_ART = [[25, 1, 3, 'Entdecker', 'kompass'], [50, 2, 2, 'Kartograf', 'karte'], [100, 3, 2, 'Lexikon', 'buch']];
 const T_KM = [[42, 1, 3, 'Marathonstrecke', 'schild'], [250, 3, 1, 'Zugvogel', 'fluegel']];
-const T_PULL = [[10, 1, 3, 'Zehn Klimmzüge', 'leiter'], [15, 2, 3, 'Fünfzehn Klimmzüge', 'drache'], [20, 3, 2, 'Adler', 'adler']];
+const T_PULL = [[10, 1, 3, 'Zehn Klimmzüge', 'leiter'], [20, 2, 3, 'Zwanzig Klimmzüge', 'drache'], [30, 3, 3, 'Adler', 'adler']];
 // Kraftmarken: feste Gewichte bei den großen Übungen. Eine saubere Wiederholung reicht.
 const T_MARK = [
   ['bankdruecken', ['bankdruecken', 'spoto_press'], [80, 100, 120, 140]],

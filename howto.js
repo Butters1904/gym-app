@@ -152,6 +152,7 @@ const HOW = {
   bank_dips: 'Hände hinter dir auf einer Bank, Beine vorn. Mit den Armen absenken und hochdrücken.',
   enges_bank_mp: 'Enges Bankdrücken an der Multipresse.',
   klimmzuege_neutral: 'Klimmzüge an parallelen Griffen, Handflächen zueinander. Schonend für die Schultern.',
+  muscle_ups: 'Explosiv hochziehen, bis die Brust über die Stange kommt, dann über die Stange kippen und oben herausdrücken, bis die Arme gestreckt sind. Klimmzug und Dip in einer Bewegung. Erst sicher 10 bis 12 saubere Klimmzüge und Dips können.',
   klimmzuege_negativ: 'Hochspringen oder hochsteigen, dann langsam in etwa fünf Sekunden ablassen.',
   scapula_klimmzuege: 'Im Hang mit gestreckten Armen nur die Schulterblätter nach unten ziehen.',
   latzug_unter: 'Latzug im Untergriff, schulterbreit, zur Brust ziehen.',

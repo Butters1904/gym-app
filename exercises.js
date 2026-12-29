@@ -181,6 +181,7 @@ const LIB_RAW = {
   enges_bank_mp: ['Enges Bankdrücken an der Multipresse', 'ma', ['trizeps_s'], ['trizeps_l', 'brust', 'schulter_v'], ['brust_unten', 'brust_oben']],
   // Rücken
   klimmzuege_neutral: ['Klimmzüge im Parallelgriff', 'kg', ['lat_o', 'lat_u'], ['brachialis', 'bizeps_l', 'rauten'], ['bizeps_k', 'trapez_m', 'trapez_u', 'schulter_h', 'unterarm_a', 'bauch_o']],
+  muscle_ups: ['Muscle-ups', 'kg', ['lat_o', 'lat_u'], ['trizeps_s', 'brust_unten', 'bizeps_l', 'schulter_v'], ['bauch_o', 'trapez_u', 'unterarm_i']],
   klimmzuege_negativ: ['Negative Klimmzüge', 'kg', ['lat_o', 'lat_u'], ['rauten', 'bizeps_l', 'bizeps_k', 'brachialis'], ['trapez_m', 'trapez_u', 'schulter_h', 'unterarm_a']],
   scapula_klimmzuege: ['Scapula-Klimmzüge', 'kg', ['trapez_u'], ['lat_o', 'rauten'], ['unterarm_i']],
   latzug_unter: ['Latzug im Untergriff', 'ka', ['lat_u', 'lat_o'], ['bizeps_l', 'bizeps_k', 'rauten'], ['brachialis', 'schulter_h', 'unterarm_i']],
