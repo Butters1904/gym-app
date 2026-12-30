@@ -1,4 +1,4 @@
-const VERSION = '1.14.0';
+const VERSION = '1.14.1';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let S = emptyState();
@@ -189,6 +189,7 @@ const views = {
       <div class="pn coachc" style="margin-top:4px"><div class="row b" style="gap:8px">${ic('whistle', 22)}${{ week: 'Wochenfazit', month: 'Monatsfazit', year: 'Jahresrückblick' }[kind]}</div>${Coach.recap(S, p).map((t) => `<p style="margin-top:6px">${esc(t)}</p>`).join('')}</div>
       ${calendar(p)}
       <div class="tiles">${tile(kind === 'week' ? `${s.count} von ${goalFor(S, p.from)}` : s.count, 'Trainings', cmp(s.count, prev.count, fmt, 'count'), 'count')}${tile(dur(s.minutes), 'trainiert', cmp(s.minutes, prev.minutes, dur, 'minutes'), 'minutes')}${tile(kg(s.volume), 'bewegt', cmp(s.volume, prev.volume, kg, 'volume'), 'volume')}${tile(s.records.length, s.records.length === 1 ? 'Rekord' : 'Rekorde', cmp(s.records.length, prev.records.length, fmt, 'records'), 'records')}${s.cardio ? tile(dur(s.cardio), 'Cardio', s.km ? `<div class="mu xs">${fmt(s.km)} km</div>` : '') : ''}${tile(s.sets, 'Sätze', '')}</div>
+      ${trendTeaser()}
       <div class="pn"><h3>Bewegtes Gewicht</h3>${chart('vol', (k) => bars(series, kg, k ?? (kind === 'year' ? (off === 0 ? NOW().getMonth() : 11) : undefined)))}</div>
       ${s.rests.length >= 3 ? restCard(s, prev, kind, off) : ''}
       ${off === 0 ? ppCard() : ''}
@@ -362,6 +363,7 @@ function ppCard() {
 }
 // Was ist neu: zeigt nach einem Update kurz die Änderungen, im Profil alle
 const CHANGES = [
+  ['1.14.1', ['Auf „Heute“ gleitet „Training starten“ beim Runterscrollen weg und ist ganz unten wieder da', 'Neue Kachel „Trends“ in Woche, Monat und Jahr, ein Tipp führt hin']],
   ['1.14.0', ['Daumenzone im Training: Gewicht, Wiederholungen und „Satz fertig“ groß unten, dazu die Pause, die hochzählt, und wie viel du heute gedrückt und gezogen hast', 'Kein Los-Knopf mehr nötig. Wer genau messen will, schaltet ihn im Profil an', 'Neuer Reiter Statistik mit Trends: Kraftkurve mit Rechenweg, Fortschritt pro Übung, Sätze pro Woche, deine starke Zeit und Comeback-Tempo. Filter nach Muskelgruppe und Gerät', 'Gesperrte Statistiken zeigen, wie weit du bist, und melden sich, wenn sie frei sind', 'Körpergewicht zählt jetzt anteilig: Klimmzüge und Dips fast ganz, Liegestütze etwa zwei Drittel, Bauchübungen nicht', 'Pro Hand oder gesamt steht jetzt klar am Gewicht und lässt sich pro Übung umstellen', 'Neue Flammen: werden mit der Serie kräftiger, in der Woche gelb, geschafft in deiner Serienfarbe', 'Doppel-XP-Wochenende wird angekündigt, EP heißen jetzt XP', 'Aufwärm-Hinweis nur bei der ersten schweren Übung je Muskelgruppe', 'Vergessen, das Training zu beenden? Es endet jetzt kurz nach dem letzten Satz', 'Vor dem Abstieg fragt die App, ob du im Urlaub bist', 'Ruhiger, einheitlicher Look überall']],
   ['1.13.2', ['Markus Rühl hat jetzt drei eigene Stufen, jede düsterer: dunkler Totenkopf, dann in blauen Flammen mit Ketten, ganz oben unter einer schwarzen Kapuze mit Flügeln']],
   ['1.13.1', ['Neue Motive auf den Visitenkarten: trauriger Lauch, Anfänger mit Stirnband, Disco-Pumper, Ronnie Coleman mit „Light weight, baby!“, Muskelmann bei Mini-Arnold und ein Totenkopf mit blau brennenden Augen', 'Der Rang Pumper heißt jetzt Disco-Pumper']],
@@ -552,6 +554,12 @@ function trendView() {
   if (!c.lock) out += `<div class="tc" id="st-comeback"><div class="tc-h"><h3>Comeback-Tempo</h3>${infoI('Nach deiner letzten Pause von mindestens 2 Wochen: Wie viele Trainings mit der Übung, bis du wieder 97 % deines Bestwerts aus den 4 Wochen davor schaffst. Gerechnet mit geschätzter Maximalkraft.')}</div><div class="tc-big" style="margin-top:6px">${c.avg != null ? `${fmt(c.avg, 1)} Trainings<small>bis zum alten Niveau</small>` : 'Noch nicht zurück<small>bleib dran</small>'}</div><div class="tc-s">Nach ${pl(c.days, 'Tag', 'Tagen')} Pause, zurück seit ${dShort(c.back)}</div>${c.list.slice(0, 5).map((q) => `<div class="tr">${mini(getEx(S, q.id))}<span class="grow n">${esc(getEx(S, q.id).name)}</span><span class="${q.hit ? 'b' : 'mu sm'}">${q.hit ? `${q.hit}. Training` : `noch nicht, ${q.n} gemacht`}</span></div>`).join('')}</div>`;
   else out += lockCard('comeback', 'Comeback-Tempo', c.lock === 'pause' ? 'Wie schnell du nach einer Pause zurück bist. Erscheint nach deiner ersten Pause von mindestens 2 Wochen.' : 'Noch 2 Trainings nach der Pause, dann siehst du es.', null);
   return out;
+}
+// Kachel in Woche, Monat und Jahr, damit man die Trends findet
+function trendTeaser() {
+  if (!S.sessions.some(isStrength)) return '';
+  const u = statsUnlocked(S), n = Object.values(u).filter(Boolean).length, k = kurven(S, {})[0], ex = k && getEx(S, k.id);
+  return `<button class="tc tteaser" data-a="kind" data-v="trend"><div class="tc-h"><h3>Trends</h3><span class="tc-pick">${n} von 5 frei${ic('next', 14)}</span></div>${k ? `<span class="tc-s" style="margin-top:4px">Kraftkurve ${esc(ex.name)}: <b style="color:#fff">${sgn(k.perMonth)} ${k.byW ? 'kg' : 'Wdh.'} pro Monat</b></span>${kChart(k)}` : '<span class="tc-s" style="margin-top:4px">Kraftkurve, Fortschritt pro Übung, deine starke Zeit und mehr. Manche schalten sich erst mit der Zeit frei.</span>'}</button>`;
 }
 // Neu freigeschaltet: einmal pro großer Statistik auf „Heute“
 const SPARK = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M3 19l5-5 4 3 7-8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="9" r="2.6" fill="#fff"/><path d="M21.5 1.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="#FFE27A"/></svg>';
@@ -1042,6 +1050,8 @@ let sw = null, swiped = 0;
 document.addEventListener('touchstart', (ev) => { const el = ev.target.closest('[data-sw]'); if (!el || ev.touches.length > 1) return; const p = ev.touches[0]; sw = { el, x: p.clientX, y: p.clientY, dx: 0, lock: null }; }, { passive: true });
 document.addEventListener('touchmove', (ev) => { if (!sw) return; const p = ev.touches[0], dx = p.clientX - sw.x, dy = p.clientY - sw.y; if (sw.lock === null && Math.hypot(dx, dy) > 10) sw.lock = Math.abs(dx) > Math.abs(dy) * 1.3; if (!sw.lock) return; ev.preventDefault(); sw.dx = Math.max(-140, Math.min(0, dx)); sw.el.style.transform = `translateX(${sw.dx}px)`; sw.el.classList.toggle('swon', sw.dx < -80); }, { passive: false });
 const swEnd = () => { if (!sw) return; const s = sw; sw = null; s.el.style.transition = 'transform .18s'; s.el.style.transform = ''; setTimeout(() => { s.el.style.transition = ''; s.el.classList.remove('swon'); }, 200); if (s.lock) swiped = Date.now(); if (s.dx < -80) { const [k, v] = s.el.dataset.sw.split(':'); openSheet('swDel', { k, n: +v }); } };
+// Auf „Heute“ gleitet der Startknopf beim Runterscrollen weg. Hoch scrollen oder ganz unten: wieder da.
+let lastY = 0; window.addEventListener('scroll', () => { const d = $('.dockbar'), y = scrollY; if (!d) { lastY = y; return; } const bottom = innerHeight + y >= document.documentElement.scrollHeight - 40; if (bottom || y < 60 || y < lastY - 6) d.classList.remove('hid'); else if (y > lastY + 6) d.classList.add('hid'); lastY = y; }, { passive: true });
 document.addEventListener('touchend', swEnd); document.addEventListener('touchcancel', swEnd);
 document.addEventListener('click', (ev) => { if (Date.now() - swiped < 400) return; const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return; if (el.dataset.a === 'shade' && ev.target !== el) return; A[el.dataset.a]?.(el.dataset, el); });
 document.addEventListener('input', (ev) => { const d = ev.target.dataset; if (d.i && I[d.i]) { I[d.i](ev.target.value, d); if (d.i !== 'q' && d.i !== 'ename') save(); } });
