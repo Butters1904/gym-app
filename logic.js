@@ -15,7 +15,7 @@ const today = () => iso(NOW());
 function emptyState() {
   return {
     schema: SCHEMA, onboarded: false,
-    profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false, warmHint: true },
+    profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false, warmHint: true, los: false },
     custom: {}, meta: {}, plans: [], planId: null, goalLog: [],
     fav: {}, sessions: [], active: null, pauses: [], weights: [], goals: [], seen: {}, nextDayId: null, lastBackup: null, firstUse: today(),
     recovery: [] // Platz für Whoop: { date, score, quelle }
@@ -51,7 +51,8 @@ function normalize(raw) {
 const getEx = (S, id) => {
   const base = S.custom[id] || LIB[id] || { id, name: 'Gelöschte Übung', eq: 'ma', prim: [], sec: [], ter: [], perSide: false, inc: 2.5 };
   const m = S.meta[id];
-  return m && m.inc ? { ...base, inc: m.inc } : base;
+  if (!m) return base;
+  return { ...base, ...(m.inc ? { inc: m.inc } : {}), ...(typeof m.side === 'boolean' ? { perSide: m.side } : {}) };
 };
 const plan = (S) => S.plans.find((p) => p.id === S.planId) || null;
 const isStrength = (x) => x.entries.some((e) => workSets(e).length);
@@ -156,7 +157,17 @@ const bestSet = (S, id) => topOf(history(S, id).flatMap((h) => h.sets), MIN_REPS
 // ---- Statistik
 // Bei Körpergewichtsübungen zählt dein eingetragenes Körpergewicht mit, plus Zusatzgewicht
 const bodyKg = (S, date) => { const l = S.weights.filter((x) => num(x.kg)).sort((p, q) => (p.date < q.date ? -1 : 1)); return num((l.filter((x) => x.date <= date).pop() || l[0])?.kg) || 0; };
-const entryVolume = (S, e, date = today()) => { const ex = getEx(S, e.ex); if (ex.zeit) return 0; const b = ex.eq === 'kg' ? bodyKg(S, date) : 0; return workSets(e).reduce((a, s) => a + (b + (s.w || 0)) * s.r, 0) * (ex.perSide ? 2 : 1); };
+// Anteil des Körpergewichts, der bei der Übung wirklich bewegt wird. Liegestütze nach Messungen mit Kraftmessplatte
+// (Ebben 2011, Suprak 2011), der Rest nach Körpersegment-Tabellen gerundet. Bauch, Halten und Kleinkram zählen kein Körpergewicht.
+const BWF = { klimmzuege: 0.95, klimmzuege_unter: 0.95, klimmzuege_neutral: 0.95, klimmzuege_negativ: 0.95, muscle_ups: 0.95, scapula_klimmzuege: 0.95,
+  dips: 0.95, dips_trizeps: 0.95, bank_dips: 0.55, liegestuetze: 0.64, liegestuetze_eng: 0.64, scapula_liegestuetze: 0.64, liegestuetze_erhoeht: 0.74,
+  liegestuetze_schraeg: 0.5, pike_pushups: 0.7, handstand: 0.9, invertiertes_rudern: 0.6, kniebeuge_kg: 0.8, pistol: 0.8, sissy_squats: 0.8,
+  wadenheben_kg: 1, nordic: 0.6, ghr: 0.6, hip_thrust_ein: 0.6, glute_bridge: 0.5, rueckenstrecker: 0.5, rueckenstrecker_rund: 0.5 };
+const bwShare = (ex) => (!ex || ex.eq !== 'kg' ? 0 : ex.id in BWF ? BWF[ex.id] : LIB[ex.id] ? 0 : 1);
+const needsBody = (ex) => bwShare(ex) > 0;
+// Einseitig: erst die eine Seite, dann die andere. Der Satz dauert doppelt so lange.
+const uni = (ex) => !!ex && /einarmig|einbeinig|einhändig|split squat|ausfallschritt|step-up/i.test(ex.name);
+const entryVolume = (S, e, date = today()) => { const ex = getEx(S, e.ex); if (ex.zeit) return 0; const b = bodyKg(S, date) * bwShare(ex); return workSets(e).reduce((a, s) => a + (b + (s.w || 0)) * s.r, 0) * (ex.perSide ? 2 : 1); };
 const volume = (S, x) => x.entries.reduce((a, e) => a + entryVolume(S, e, x.date), 0);
 function period(kind, offset = 0, ref = today()) {
   const d = day(ref);
@@ -211,7 +222,7 @@ const repSec = (ex) => (!ex ? REP_SEC : ex.zeit ? 1 : heavy(ex) ? 4 : REP_SEC);
 function restBefore(entry, set, exact) {
   if (!set.t || set.warm) return null;
   const prev = entry.sets.filter((s) => s !== set && s.done && s.t && s.t <= set.t).sort((a, b) => b.t - a.t)[0]; if (!prev || prev.warm) return null;
-  const sec = set.s && set.s >= prev.t ? Math.round((set.s - prev.t) / 1000) : Math.round((set.t - prev.t) / 1000 - repSec(LIB[entry.ex]) * (set.r || 0));
+  const sec = set.s && set.s >= prev.t ? Math.round((set.s - prev.t) / 1000) : Math.round((set.t - prev.t) / 1000 - repSec(LIB[entry.ex]) * (set.r || 0) * (uni(LIB[entry.ex] || { name: entry.name || '' }) ? 2 : 1));
   if (exact) exact.v = !!(set.s && set.s >= prev.t);
   return sec >= 10 && sec <= 1800 ? sec : null;
 }
@@ -221,7 +232,7 @@ const setSec = (x) => (x.s && x.t && x.t > x.s ? Math.round((x.t - x.s) / 1000) 
 function switches(S, list) {
   const out = [];
   list.forEach((x) => x.entries.forEach((e, i) => { const n = x.entries[i + 1]; if (!n || e.ss) return; const a = e.sets.filter((q) => q.done && q.t).map((q) => q.t), f = n.sets.filter((q) => q.done && q.t).sort((p, q) => p.t - q.t)[0]; if (!a.length || !f) return;
-    const sec = Math.round(((f.s || f.t - repSec(LIB[n.ex]) * (f.r || 0) * 1000) - Math.max(...a)) / 1000); if (sec >= 10 && sec <= 1800) out.push({ sec, date: x.date }); }));
+    const sec = Math.round(((f.s || f.t - repSec(LIB[n.ex]) * (f.r || 0) * (uni(LIB[n.ex]) ? 2 : 1) * 1000) - Math.max(...a)) / 1000); if (sec >= 10 && sec <= 1800) out.push({ sec, date: x.date }); }));
   return out;
 }
 function rests(S, list) {
@@ -317,6 +328,12 @@ function pushPull(S, list) {
   let push = 0, pull = 0;
   list.filter(isStrength).forEach((x) => x.entries.forEach((e) => { const p = getEx(S, e.ex).prim[0], n = workSets(e).length; if (PUSH.includes(p)) push += n; else if (PULL.includes(p)) pull += n; }));
   return { push, pull };
+}
+// Live im Training: wie viel Kilo heute gedrückt, gezogen und insgesamt bewegt
+function livePP(S, s) {
+  let push = 0, pull = 0, all = 0;
+  s.entries.forEach((e) => { const v = entryVolume(S, e, s.date), p = getEx(S, e.ex).prim[0]; all += v; if (PUSH.includes(p)) push += v; else if (PULL.includes(p)) pull += v; });
+  return { push, pull, all };
 }
 // ---- Fortschritt seit Start: erst nach drei Monaten, in denen die Übung durchgehend dabei war
 const e1 = (t) => (t.w ? t.w * (1 + Math.min(t.r, 12) / 30) : t.r);
@@ -460,4 +477,75 @@ function closeSession(S, s) {
   s.entries.forEach((e) => { e.sets = e.sets.filter((x) => x.done && x.r > 0); });
   s.entries = s.entries.filter((e) => e.sets.length); s.cardio = s.cardio.filter((c) => c.min > 0);
   return s.entries.length || s.cardio.length ? s : null;
+}
+
+// ---------- Trends: Statistiken, die erst mit genug Daten etwas aussagen
+const SGROUPS = { brust: ['Brust', ['brust']], ruecken: ['Rücken', ['ruecken', 'nacken']], schultern: ['Schultern', ['schultern']], arme: ['Arme', ['bizeps', 'trizeps', 'unterarm']], beine: ['Beine', ['quads', 'beinbeuger', 'po', 'waden']], bauch: ['Bauch', ['bauch']] };
+const groupOfArea = (a) => Object.keys(SGROUPS).find((g) => SGROUPS[g][1].includes(a));
+const exMatch = (ex, f = {}) => !!ex && !ex.zeit && (!f.g || f.g === 'alle' || ex.prim.some((m) => SGROUPS[f.g]?.[1].includes(areaOf(m)))) && (!f.e || f.e === 'alle' || ex.eq === f.e);
+// Geschätzte Maximalkraft (1RM) nach Epley: Gewicht × (1 + Wiederholungen ÷ 30). Über 12 Wiederholungen wird die Formel ungenau, darum zählen sie wie 12.
+const epley = (s) => (s.w || 0) * (1 + Math.min(s.r, 12) / 30);
+// Pro Training der beste Satz. Ohne Zusatzgewicht zählen die Wiederholungen.
+function curve(S, id) {
+  const h = history(S, id), byW = h.some((x) => x.sets.some((s) => s.w > 0));
+  const pts = h.map((x) => { const b = x.sets.reduce((a, s) => { const v = byW ? epley(s) : s.r; return !a || v > a.v ? { v, set: s } : a; }, null); return { date: x.session.date, v: Math.round(b.v * 10) / 10, set: b.set }; }).filter((p) => p.v > 0);
+  return { pts, byW };
+}
+// Lineare Regression (kleinste Quadrate), x in Tagen. R² sagt, wie gut die Gerade zu den Punkten passt.
+function fit(pts) {
+  const x0 = +day(pts[0].date), xs = pts.map((p) => Math.round((+day(p.date) - x0) / 864e5)), ys = pts.map((p) => p.v), mx = mean(xs), my = mean(ys);
+  let sxy = 0, sxx = 0, syy = 0; xs.forEach((x, i) => { sxy += (x - mx) * (ys[i] - my); sxx += (x - mx) ** 2; syy += (ys[i] - my) ** 2; });
+  const b = sxx ? sxy / sxx : 0, a = my - b * mx, r2 = sxx && syy ? (sxy * sxy) / (sxx * syy) : 0;
+  return { a, b, r2, perMonth: b * 30.44, xs };
+}
+const K_MIN = 6, K_DAYS = 28, K_WEEKS = 12;
+// Kraftkurve: frei ab 6 Trainings mit der Übung über mindestens 4 Wochen. Gerechnet wird über die letzten 12 Wochen.
+function kurve(S, id) {
+  const { pts: all, byW } = curve(S, id); if (all.length < K_MIN || daysBetween(all[0].date, all[all.length - 1].date) < K_DAYS) return null;
+  let pts = all.filter((p) => p.date >= addDays(today(), -K_WEEKS * 7)); if (pts.length < 4) pts = all.slice(-K_MIN);
+  const f = fit(pts), now = f.a + f.b * f.xs[f.xs.length - 1];
+  return { id, all, pts, byW, ...f, now, pct: now ? (f.perMonth / now) * 100 : 0, from: pts[0].date, to: pts[pts.length - 1].date };
+}
+const doneIds = (S) => [...new Set(S.sessions.flatMap((x) => x.entries.filter((e) => workSets(e).length).map((e) => e.ex)))];
+const kurven = (S, f) => doneIds(S).filter((id) => exMatch(getEx(S, id), f)).map((id) => kurve(S, id)).filter(Boolean).sort((p, q) => q.all.length - p.all.length);
+// Wie weit ist die Übung, die der Kraftkurve am nächsten ist?
+function kurveNext(S, f) {
+  let best = null;
+  doneIds(S).filter((id) => exMatch(getEx(S, id), f)).forEach((id) => { const { pts } = curve(S, id); if (!pts.length) return; const span = daysBetween(pts[0].date, pts[pts.length - 1].date), p = Math.min(1, pts.length / K_MIN) * 0.7 + Math.min(1, span / K_DAYS) * 0.3; if (!best || p > best.p) best = { id, n: pts.length, span, p }; });
+  return best;
+}
+// Sätze pro Muskelgruppe und Woche, Schnitt der letzten 4 Wochen. Mitarbeitende Muskeln zählen halb.
+function weekSets(S, f = {}) {
+  const from = addDays(today(), -27), list = S.sessions.filter((x) => x.date >= from && x.date <= today()).map((x) => ({ ...x, entries: x.entries.filter((e) => !f.e || f.e === 'alle' || getEx(S, e.ex).eq === f.e) }));
+  const a = areaSets(S, list), g = {}; Object.entries(a).forEach(([k, v]) => { const gr = groupOfArea(k); if (gr) g[gr] = (g[gr] || 0) + v / 4; });
+  return g;
+}
+const weekSetsOpen = (S) => { const f = sorted(S).find(isStrength); return f ? Math.max(0, 14 - daysBetween(f.date, today())) : 14; };
+// Starke Zeit: Leistung pro Training = beste geschätzte Maximalkraft geteilt durch deinen Bestwert davor, Schnitt über alle Übungen.
+const ZEITEN = [['Morgens', 0, 11], ['Mittags', 11, 15], ['Nachmittags', 15, 18], ['Abends', 18, 24]];
+function strongTime(S) {
+  const str = sorted(S).filter(isStrength), best = {}, rows = [];
+  str.forEach((x) => { const sc = []; x.entries.forEach((e) => { const t = topOf(workSets(e)); if (!t || !t.w) return; const v = epley(t); if (best[e.ex]) sc.push(v / best[e.ex]); best[e.ex] = Math.max(best[e.ex] || 0, v); });
+    const d = new Date(x.start), h = d.getHours(); if (sc.length && !(h === 0 && d.getMinutes() === 0)) rows.push({ h, v: mean(sc) }); });
+  const need = 15 - rows.length; if (need > 0) return { lock: need };
+  const avg = mean(rows.map((r) => r.v)), wins = ZEITEN.map(([name, a, b]) => { const l = rows.filter((r) => r.h >= a && r.h < b); return { name, n: l.length, pct: l.length ? (mean(l.map((r) => r.v)) / avg - 1) * 100 : 0 }; }).filter((w) => w.n >= 4);
+  if (wins.length < 2) return { lock: 0, same: true, n: rows.length };
+  return { wins, best: wins.reduce((a, w) => (w.pct > a.pct ? w : a)), n: rows.length };
+}
+// Comeback: nach der letzten Pause von mindestens 2 Wochen. Wie viele Trainings mit der Übung, bis du wieder 97 % deines alten Bestwerts schaffst?
+function comeback(S) {
+  const str = sorted(S).filter(isStrength); let g = null;
+  for (let i = 1; i < str.length; i++) { const d = daysBetween(str[i - 1].date, str[i].date); if (d >= 14) g = { i, d }; }
+  if (!g) return { lock: 'pause' }; const after = str.slice(g.i); if (after.length < 2) return { lock: 'after' };
+  const pre = {}; str.slice(0, g.i).filter((x) => daysBetween(x.date, str[g.i - 1].date) <= 28).forEach((x) => x.entries.forEach((e) => { const t = topOf(workSets(e)); if (t && t.w) pre[e.ex] = Math.max(pre[e.ex] || 0, epley(t)); }));
+  const list = Object.entries(pre).map(([id, v]) => { let n = 0, hit = null; after.forEach((x) => { if (hit) return; const t = topOf(x.entries.filter((e) => e.ex === id).flatMap(workSets)); if (!t || !t.w) return; n++; if (epley(t) >= v * 0.97) hit = n; }); return { id, n, hit }; }).filter((q) => q.n);
+  if (!list.length) return { lock: 'after' };
+  const got = list.filter((q) => q.hit);
+  return { days: g.d, back: str[g.i].date, list, avg: got.length ? mean(got.map((q) => q.hit)) : null, open: list.length - got.length };
+}
+// Welche Statistiken sind frei? Die großen bekommen beim ersten Mal eine Nachricht.
+const STAT_BIG = ['kurve', 'rank', 'zeit', 'comeback'];
+function statsUnlocked(S) {
+  const k = kurven(S, {}).length, z = strongTime(S), c = comeback(S);
+  return { kurve: k >= 1, rank: k >= 3, saetze: weekSetsOpen(S) === 0, zeit: !z.lock && !z.same, comeback: !c.lock };
 }
