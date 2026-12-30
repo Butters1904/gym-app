@@ -248,3 +248,5 @@ body:has(#dock2) .toast{bottom:calc(var(--bot) + 280px)}
 .dockbar.hid{transform:translateY(calc(100% + 70px));opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.dockbar{transition:none}}
 .tteaser{display:block;width:calc(100% + 16px);text-align:left}
+.pills{display:flex;gap:8px;margin-top:10px}
+.pills button{flex:1;min-height:44px;padding:0 10px;border-radius:14px;background:var(--pn2);font-size:13px;font-weight:650;line-height:16px}

@@ -12,7 +12,7 @@ const Coach = {
     if (!d) return 'Ohne Plan kein Training. Leg einen an.';
     if (!d.items.length) return 'Ein leerer Tag trainiert nichts. Trag Übungen ein.';
     const st = streak(S), hist = d.items.map((i) => ({ i, t: target(S, i.ex, i.reps, i.sets) })).find((x) => x.t.last && x.t.last.w);
-    if (!hist) return daily(['Erstes Mal? Dann setz heute die Marke, die du nächstes Mal schlägst.', 'Heute wird gemessen. Ab dann gibt es keine Ausreden.']);
+    if (!hist) { const f = getEx(S, d.items[0].ex).name; return daily([`Erstes Mal ${f}: Was du heute schaffst, ist ab dann dein Minimum.`, `Heute setzt du die Marke bei ${f}. Nächstes Mal mindestens so viel.`]); }
     const n = getEx(S, hist.i.ex).name, w = fmt(hist.t.min);
     if (hist.t.mode === 'back') return 'Du warst weg. Heute sauber wieder rein, ohne Rekordjagd.';
     const left = Math.max(0, st.goal - st.done), days = 7 - ((day(today()).getDay() + 6) % 7);
