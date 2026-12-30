@@ -264,3 +264,8 @@ body:has(#dock2.min) #app{padding-bottom:130px}
 @media (prefers-reduced-motion:reduce){.dock2{transition:none}}
 .dk-body{transition:opacity .25s ease}
 .dock2.min .dk-body{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s .2s}
+/* Drücken fühlt sich an wie bei Apple: kurz kleiner, dann zurückfedern */
+button{transition:transform .22s cubic-bezier(.3,1.6,.5,1),opacity .15s}
+button:active{opacity:.85;transform:scale(.96);transition:transform .08s ease-out,opacity .08s}
+.ava:active,.vcard:active,.dk-head:active,.row button:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){button,button:active{transition:none;transform:none}}
