@@ -1,4 +1,4 @@
-const VERSION = '1.14.4';
+const VERSION = '1.14.5';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let S = emptyState();
@@ -364,6 +364,7 @@ function ppCard() {
 }
 // Was ist neu: zeigt nach einem Update kurz die Änderungen, im Profil alle
 const CHANGES = [
+  ['1.14.5', ['Die Daumenzone bleibt bei deiner Übung. Nach dem letzten Satz: „Übung fertig“ oder „+ Satz“, die nächste Übung wählst du selbst', 'Leiste runterziehen klappt sie weich ein, hochziehen oder antippen wieder auf. Die Seite scrollt dabei nicht mehr mit']],
   ['1.14.4', ['„Kein Gym?“ fragt jetzt: Plan weiterführen oder Ganzkörper. Beim Plan bekommst du für den Tag, der dran ist, Übungen ohne Geräte, und er zählt im Plan', 'Neue Übung: Rudern unter dem Tisch, falls keine Stange da ist', 'Beim Tauschen ohne Geräte gibt es nur Übungen ohne Geräte']],
   ['1.14.3', ['„Training starten“ rutscht beim Runterscrollen jetzt sichtbar nach unten weg und gleitet beim Hochscrollen wieder rein']],
   ['1.14.2', ['Training starten steht jetzt allein unten, „Kein Gym?“ ist ein eigener kleiner Knopf neben „Krank oder Schmerzen?“', 'Klarere Ansage vom Trainer beim ersten Mal']],
@@ -715,27 +716,34 @@ function dayKind(d) {
 const infoI = (t) => `<span class="ib" role="button" tabindex="0" data-a="info" data-t="${esc(t)}" aria-label="Erklärung">i</span>`;
 const unitHead = (ex) => (ex.eq === 'kg' ? '+ kg' : ex.perSide ? (ex.eq === 'kh' ? 'kg/Hand' : 'kg/Seite') : ex.eq === 'ma' || ex.eq === 'ka' ? 'kg gesamt' : 'kg');
 const unitLong = (ex) => (ex.eq === 'kg' ? 'kg extra' : ex.perSide ? (ex.eq === 'kh' ? 'kg pro Hand' : 'kg pro Seite') : 'kg gesamt');
-// Satz, der als Nächstes dran ist: die zuletzt benutzte Übung, sonst die erste mit offenem Satz
-function curSet(s) {
-  const open = (i) => { const e = s.entries[i]; return !e || e.pain || (e.opt && !e.sets.some((x) => x.done) && ui.curE !== i) ? -1 : e.sets.findIndex((x) => !x.done); };
-  const i = ui.curE != null && open(ui.curE) >= 0 ? ui.curE : s.entries.findIndex((e, k) => open(k) >= 0);
-  return i < 0 ? null : { i, j: open(i) };
+// Was zeigt die Daumenzone? Die gewählte Übung bleibt, bis du sie selbst fertig meldest. Danach wählst du die nächste.
+function dockState(s) {
+  if (ui.curE === -1) return s.entries.some((e) => !e.pain && e.sets.some((x) => !x.done)) ? { pick: true } : { all: true };
+  const ok = (k) => { const e = s.entries[k]; return !!e && !e.pain; };
+  const i = ui.curE != null && ok(ui.curE) ? ui.curE : s.entries.findIndex((e, k) => ok(k) && e.sets.some((x) => !x.done) && !(e.opt && !e.sets.some((x) => x.done)));
+  if (i < 0) return { all: true };
+  const j = s.entries[i].sets.findIndex((x) => !x.done);
+  return j < 0 ? { i, done: true } : { i, j };
 }
+const curSet = (s) => { const c = dockState(s); return c.j != null ? c : null; };
 const lastTick = (s) => Math.max(0, ...s.entries.flatMap((e) => e.sets.filter((x) => x.done && x.t).map((x) => x.t)));
 const pauseTxt = (s) => { const t = lastTick(s), sec = t ? Math.floor((Date.now() - t) / 1000) : -1; return sec >= 0 && sec < 1800 ? mmss(sec) : ''; };
 const liveTxt = (s) => { const v = livePP(S, s); if (!v.all) return 'Noch nichts bewegt'; if (!v.push && !v.pull) return `${kg(v.all)} bewegt`; return `${v.all > v.push + v.pull + 1 ? `${kg(v.all)} bewegt  ·  ` : ''}${kg(v.push)} gedrückt  ·  ${kg(v.pull)} gezogen`; };
 // Daumenzone: alles für den nächsten Satz unten, groß genug für eine Hand
 function dock(s) {
-  const c = curSet(s), pz = pauseTxt(s), minus = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg>', plus = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg>';
-  const tm = `<div class="dk-tm"${pz ? '' : ' hidden'}><span>Pause</span><b id="rclock">${pz}</b></div>`;
-  if (!c) return `<div class="dock2" id="dock2"><i class="dk-grab"></i><div class="dk-top"><div><div class="dk-ex">Alles geschafft</div><div class="dk-sub">Stark. Trag noch Cardio ein oder beende das Training.</div></div>${tm}</div><button class="dk-go" data-a="finish">Training beenden</button><div class="dk-live" id="dklive">${liveTxt(s)}</div></div>`;
-  const { i, j } = c, e = s.entries[i], x = e.sets[j], ex = getEx(S, e.ex), sg = suggest(s, e, j), w = x.w ?? sg.w, r = x.r ?? sg.r, k = e.sets.slice(0, j + 1).filter((q) => !q.warm).length, n = Math.max(e.n || 0, e.sets.filter((q) => !q.warm).length), body = needsBody(ex) && !bodyKg(S, today());
+  const c = dockState(s), pz = pauseTxt(s), minus = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg>', plus = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg>';
+  const tm = `<div class="dk-tm"${pz ? '' : ' hidden'}><span>Pause</span><b id="rclock">${pz}</b></div>`, min = ui.dkMin || c.pick;
+  const wrap = (top, body) => `<div class="dock2${min ? ' min' : ''}" id="dock2"><div class="dk-head" data-a="dkToggle" role="button" aria-label="${min ? 'Leiste aufklappen' : 'Leiste einklappen'}"><i class="dk-grab"></i><div class="dk-top">${top}${tm}</div></div><div class="dk-body">${body}<div class="dk-live" id="dklive">${liveTxt(s)}</div></div></div>`;
+  if (c.all) return wrap('<div class="grow"><div class="dk-ex">Alles geschafft</div><div class="dk-sub">Stark. Trag noch Cardio ein oder beende das Training.</div></div>', '<button class="dk-go" data-a="finish">Training beenden</button>');
+  if (c.pick) return wrap('<div class="grow"><div class="dk-ex">Nächste Übung wählen</div><div class="dk-sub">Tipp oben auf die Übung, an der du jetzt bist</div></div>', '');
+  const e = s.entries[c.i], ex = getEx(S, e.ex), nw = e.sets.filter((q) => !q.warm).length;
+  if (c.done) return wrap(`<div class="grow"><div class="dk-ex">${esc(ex.name)}</div><div class="dk-sub">${pl(e.sets.filter((q) => q.done && !q.warm).length, 'Satz', 'Sätze')} geschafft</div></div>`, `<div class="dk-two"><button class="dk-more" data-a="dkMore" data-e="${c.i}">${plus}Satz</button><button class="dk-go" data-a="dkDone">Übung fertig</button></div>`);
+  const { i, j } = c, x = e.sets[j], sg = suggest(s, e, j), w = x.w ?? sg.w, r = x.r ?? sg.r, k = e.sets.slice(0, j + 1).filter((q) => !q.warm).length, n = Math.max(e.n || 0, nw), body = needsBody(ex) && !bodyKg(S, today());
   const step = (a, id, v, u, ph, dn, up) => `<div class="dk-c"><button data-a="${a}" data-e="${i}" data-j="${j}" data-n="-1" aria-label="${dn}">${minus}</button><label class="dk-n"><input id="${id}" type="text" inputmode="${a === 'pm' ? 'decimal' : 'numeric'}" data-i="${id}" data-e="${i}" data-j="${j}" value="${v ?? ''}" placeholder="${ph}" aria-label="${u}"><span>${u}</span></label><button data-a="${a}" data-e="${i}" data-j="${j}" data-n="1" aria-label="${up}">${plus}</button></div>`;
   const run = S.settings.los && !x.s;
-  return `<div class="dock2" id="dock2"><i class="dk-grab"></i><div class="dk-top"><div class="grow"><div class="dk-ex">${esc(ex.name)}</div><div class="dk-sub">${x.warm ? 'Aufwärmsatz' : `Satz ${k} von ${n}`}</div></div>${tm}</div>
-    <div class="dk-row">${step('pm', 'dkw', w != null ? fmt(w).replace('.', '') : '', unitLong(ex), ex.eq === 'kg' ? '0' : '', `${fmt(ex.inc)} Kilo weniger`, `${fmt(ex.inc)} Kilo mehr`)}<i class="dk-sep"></i>${step('pmr', 'dkr', r ?? '', ex.zeit ? 'Sek.' : 'Wdh.', '', ex.zeit ? '5 Sekunden weniger' : 'Eine Wiederholung weniger', ex.zeit ? '5 Sekunden mehr' : 'Eine Wiederholung mehr')}</div>
-    ${run ? `<button class="dk-go" data-a="los" data-e="${i}" data-j="${j}">Los</button>` : `<button class="dk-go" data-a="check" data-e="${i}" data-j="${j}">Satz fertig</button>`}
-    ${body ? `<button class="dk-live dk-body" data-a="sheet" data-v="gewicht">Trag dein Körpergewicht ein, dann zählt es hier richtig mit</button>` : `<div class="dk-live" id="dklive">${liveTxt(s)}</div>`}</div>`;
+  return wrap(`<div class="grow"><div class="dk-ex">${esc(ex.name)}</div><div class="dk-sub">${x.warm ? 'Aufwärmsatz' : `Satz ${k} von ${n}`}</div></div>`,
+    `<div class="dk-row">${step('pm', 'dkw', w != null ? fmt(w).replace('.', '') : '', unitLong(ex), ex.eq === 'kg' ? '0' : '', `${fmt(ex.inc)} Kilo weniger`, `${fmt(ex.inc)} Kilo mehr`)}<i class="dk-sep"></i>${step('pmr', 'dkr', r ?? '', ex.zeit ? 'Sek.' : 'Wdh.', '', ex.zeit ? '5 Sekunden weniger' : 'Eine Wiederholung weniger', ex.zeit ? '5 Sekunden mehr' : 'Eine Wiederholung mehr')}</div>
+    ${run ? `<button class="dk-go" data-a="los" data-e="${i}" data-j="${j}">Los</button>` : `<button class="dk-go" data-a="check" data-e="${i}" data-j="${j}">Satz fertig</button>`}${body ? '<button class="dk-live dk-body" data-a="sheet" data-v="gewicht">Trag dein Körpergewicht ein, dann zählt es richtig mit</button>' : ''}`);
 }
 const redrawTraining = () => { if (cur().v === 'training') render(); };
 
@@ -988,7 +996,10 @@ const A = {
   photo: (d) => pickFile('image/*', async (f) => { try { const u = await shrink(f, d.key === 'profil' ? 320 : 900); if (d.key === 'form') cur().photo = u; else await Store.photo(d.key, u); render(); } catch (e) { toast(e.message); } }),
   inc: (d) => { const v = cur(); (S.meta[v.id] ??= {}).inc = +d.n; save(); render(); }, sideEx: () => { const v = cur(), ex = getEx(S, v.id); if (S.custom[v.id]) S.custom[v.id].perSide = !ex.perSide; else (S.meta[v.id] ??= {}).side = !ex.perSide; save(); render(); },
   // Training
-  open: (d) => { ui.openGroup = ui.openGroup === +d.g ? -1 : +d.g; render(); },
+  open: (d) => { const g = groups(W())[+d.g] || [], was = ui.openGroup === +d.g; ui.openGroup = was ? -1 : +d.g; if (!was && g.length) { const s = W(), i = g.find((k) => s.entries[k].sets.some((x) => !x.done)) ?? g[0]; ui.curE = i; ui.dkMin = false; } render(); },
+  dkToggle: () => { if (dockState(W()).pick) return; ui.dkMin = !ui.dkMin; const d = $('#dock2'); if (d) { d.classList.toggle('min', ui.dkMin); d.querySelector('.dk-head')?.setAttribute('aria-label', ui.dkMin ? 'Leiste aufklappen' : 'Leiste einklappen'); } },
+  dkMore: (d) => { W().entries[d.e].sets.push({ w: null, r: null, warm: false, done: false }); ui.curE = +d.e; save(); render(); },
+  dkDone: () => { ui.curE = -1; ui.openGroup = -1; save(); render(); scrollTo({ top: 0, behavior: 'smooth' }); },
   warm: (d) => { const x = W().entries[d.e].sets[d.j]; x.warm = !x.warm; save(); render(); }, addSet: (d) => { W().entries[d.e].sets.push({ w: null, r: null, warm: false, done: false }); save(); render(); }, rmSet: (d) => { W().entries[d.e].sets.pop(); save(); render(); },
   warmSet: (d) => { const e = W().entries[d.e], k = e.sets.findIndex((x) => !x.warm); e.sets.splice(k < 0 ? e.sets.length : k, 0, { w: null, r: null, warm: true, done: false }); save(); closeSheet(); render(); },
   eSS: (d) => { const e = W().entries[d.e]; e.ss = !e.ss; ui.openGroup = groups(W()).findIndex((g) => g.includes(+d.e)); save(); closeSheet(); render(); },
@@ -1009,7 +1020,6 @@ const A = {
     if (!ui.edit) { let f = Coach.feedback(S, judge(S, s, e, +d.j)); const p = restBefore(e, x), sup = e.ss || s.entries[d.e - 1]?.ss; if ((!f || f.tone === 'ok') && p && !sup && !e.said) { const c = Coach.rest(p, ex); if (c) { f = c; e.said = true; } } const p4 = (!f || f.tone !== 'gut') && fullEntry(e) && !e.tipped && stuckNow(e.ex); if (p4) { e.tipped = true; f = { tone: 'hart', tip: e.ex, head: `${p4.n} Mal ohne Steigerung`, text: `${Coach.tips(S, e.ex, p4)[0].head}. Tipp mich an.` }; } banner(f); ask = S.settings.reserve && !x.warm ? { x, ex, n: e.sets.slice(0, +d.j + 1).filter((q) => !q.warm).length, last: !e.sets.slice(+d.j + 1).some((q) => !q.warm) } : null; }
     // Nächster geplanter Satz kommt gleich dazu, damit die Daumenzone bei der Übung bleibt
     if (!ui.edit && !e.sets.some((q) => !q.done) && e.sets.filter((q) => !q.warm).length < (e.n || 0)) e.sets.push({ w: null, r: null, warm: false, done: false });
-    const gs = groups(s), g = gs[ui.openGroup]; if (g && g.every((i) => entryDone(s.entries[i]))) { const n = gs.findIndex((q, k) => k > ui.openGroup && q.some((i) => !entryDone(s.entries[i]))); if (n > 0) ui.openGroup = n; }
     save(); render();
   },
   sessCardio: () => { const c = readCardio(); if (!c) return; const l = W().cardio, k = ui.sheet.k; if (k != null && l[k]) l[k] = { ...l[k], ...c }; else l.push(c); save(); closeSheet(); render(); }, sessCardioX: () => { W().cardio.splice(+ui.sheet.k, 1); save(); closeSheet(); render(); },
@@ -1072,6 +1082,12 @@ document.addEventListener('touchmove', (ev) => { if (!sw) return; const p = ev.t
 const swEnd = () => { if (!sw) return; const s = sw; sw = null; s.el.style.transition = 'transform .18s'; s.el.style.transform = ''; setTimeout(() => { s.el.style.transition = ''; s.el.classList.remove('swon'); }, 200); if (s.lock) swiped = Date.now(); if (s.dx < -80) { const [k, v] = s.el.dataset.sw.split(':'); openSheet('swDel', { k, n: +v }); } };
 // Auf „Heute“ gleitet der Startknopf beim Runterscrollen weg. Hoch scrollen oder ganz unten: wieder da.
 let lastY = 0; window.addEventListener('scroll', () => { const d = $('.dockbar'), y = scrollY; if (!d) { lastY = y; return; } const bottom = innerHeight + y >= document.documentElement.scrollHeight - 40; if (bottom || y < 60 || y < lastY - 6) d.classList.remove('hid'); else if (y > lastY + 6) d.classList.add('hid'); lastY = y; }, { passive: true });
+// Daumenzone mit dem Finger ziehen: runter klappt sie ein, hoch wieder auf. Die Seite scrollt dabei nicht mit.
+let dg = null;
+document.addEventListener('touchstart', (ev) => { const d = ev.target.closest('#dock2'); if (!d || ev.target.closest('input') || ev.touches.length > 1) return; dg = { d, y: ev.touches[0].clientY, dy: 0, min: d.classList.contains('min'), moved: false }; }, { passive: true });
+document.addEventListener('touchmove', (ev) => { if (!dg) return; const dy = ev.touches[0].clientY - dg.y; if (!dg.moved && Math.abs(dy) < 10) return; dg.moved = true; ev.preventDefault(); dg.dy = dy; const bot = Math.max(0, parseFloat(getComputedStyle(dg.d).paddingBottom) - 16), H = dg.d.offsetHeight - 84 - bot, t = Math.max(-12, Math.min(H + 12, (dg.min ? H : 0) + dy)); dg.d.style.transition = 'none'; dg.d.style.transform = `translateY(${t}px)`; }, { passive: false });
+const dgEnd = () => { if (!dg) return; const g = dg; dg = null; if (!g.moved) return; swiped = Date.now(); g.d.style.transition = ''; g.d.style.transform = ''; const toMin = g.min ? g.dy > -40 : g.dy > 40; if (toMin !== g.min) A.dkToggle(); };
+document.addEventListener('touchend', dgEnd); document.addEventListener('touchcancel', dgEnd);
 document.addEventListener('touchend', swEnd); document.addEventListener('touchcancel', swEnd);
 document.addEventListener('click', (ev) => { if (Date.now() - swiped < 400) return; const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return; if (el.dataset.a === 'shade' && ev.target !== el) return; A[el.dataset.a]?.(el.dataset, el); });
 document.addEventListener('input', (ev) => { const d = ev.target.dataset; if (d.i && I[d.i]) { I[d.i](ev.target.value, d); if (d.i !== 'q' && d.i !== 'ename') save(); } });
