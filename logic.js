@@ -15,7 +15,7 @@ const today = () => iso(NOW());
 function emptyState() {
   return {
     schema: SCHEMA, onboarded: false,
-    profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false, warmHint: true, los: false },
+    profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false, warmHint: true, los: false, drop: false },
     custom: {}, meta: {}, plans: [], planId: null, goalLog: [],
     fav: {}, sessions: [], active: null, pauses: [], weights: [], goals: [], seen: {}, nextDayId: null, lastBackup: null, firstUse: today(),
     recovery: [] // Platz für Whoop: { date, score, quelle }
@@ -167,7 +167,7 @@ const bwShare = (ex) => (!ex || ex.eq !== 'kg' ? 0 : ex.id in BWF ? BWF[ex.id] :
 const needsBody = (ex) => bwShare(ex) > 0;
 // Einseitig: erst die eine Seite, dann die andere. Der Satz dauert doppelt so lange.
 const uni = (ex) => !!ex && /einarmig|einbeinig|einhändig|split squat|ausfallschritt|step-up/i.test(ex.name);
-const entryVolume = (S, e, date = today()) => { const ex = getEx(S, e.ex); if (ex.zeit) return 0; const b = bodyKg(S, date) * bwShare(ex); return workSets(e).reduce((a, s) => a + (b + (s.w || 0)) * s.r, 0) * (ex.perSide ? 2 : 1); };
+const entryVolume = (S, e, date = today()) => { const ex = getEx(S, e.ex); if (ex.zeit) return 0; const b = bodyKg(S, date) * bwShare(ex); return workSets(e).reduce((a, s) => a + (b + (s.w || 0)) * s.r + (s.drops || []).reduce((q, d) => q + (b + (d.w || 0)) * (d.r || 0), 0), 0) * (ex.perSide ? 2 : 1); };
 const volume = (S, x) => x.entries.reduce((a, e) => a + entryVolume(S, e, x.date), 0);
 function period(kind, offset = 0, ref = today()) {
   const d = day(ref);

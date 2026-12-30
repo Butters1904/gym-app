@@ -269,3 +269,11 @@ button{transition:transform .22s cubic-bezier(.3,1.6,.5,1),opacity .15s}
 button:active{opacity:.85;transform:scale(.96);transition:transform .08s ease-out,opacity .08s}
 .ava:active,.vcard:active,.dk-head:active,.row button:active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){button,button:active{transition:none;transform:none}}
+/* Zurückwischen: die vorige Seite liegt darunter */
+#under{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--bg);pointer-events:none;will-change:transform}
+#under .ui-in{max-width:480px;margin:0 auto;padding:calc(var(--top) + 10px) 20px 0}
+#under .ui-dim{position:absolute;inset:0;background:#000;opacity:.45;z-index:5}
+#app.swp{position:relative;z-index:1;background:var(--bg);box-shadow:-10px 0 30px rgba(0,0,0,.55);will-change:transform}
+.ex.nxt{box-shadow:inset 0 0 0 2px rgba(235,40,51,.75)}
+.sets .no.dr{position:relative}.sets .no.dr::after{content:'';position:absolute;right:5px;bottom:5px;width:6px;height:6px;border-radius:50%;background:#EB2833}
+.hlp{width:100%;min-height:56px;text-align:left}
