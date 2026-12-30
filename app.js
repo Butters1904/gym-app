@@ -1,4 +1,4 @@
-const VERSION = '1.14.3';
+const VERSION = '1.14.4';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let S = emptyState();
@@ -364,6 +364,7 @@ function ppCard() {
 }
 // Was ist neu: zeigt nach einem Update kurz die Änderungen, im Profil alle
 const CHANGES = [
+  ['1.14.4', ['„Kein Gym?“ fragt jetzt: Plan weiterführen oder Ganzkörper. Beim Plan bekommst du für den Tag, der dran ist, Übungen ohne Geräte, und er zählt im Plan', 'Neue Übung: Rudern unter dem Tisch, falls keine Stange da ist', 'Beim Tauschen ohne Geräte gibt es nur Übungen ohne Geräte']],
   ['1.14.3', ['„Training starten“ rutscht beim Runterscrollen jetzt sichtbar nach unten weg und gleitet beim Hochscrollen wieder rein']],
   ['1.14.2', ['Training starten steht jetzt allein unten, „Kein Gym?“ ist ein eigener kleiner Knopf neben „Krank oder Schmerzen?“', 'Klarere Ansage vom Trainer beim ersten Mal']],
   ['1.14.1', ['Auf „Heute“ gleitet „Training starten“ beim Runterscrollen weg und ist ganz unten wieder da', 'Neue Kachel „Trends“ in Woche, Monat und Jahr, ein Tipp führt hin']],
@@ -693,7 +694,7 @@ function entry(s, i, open, gi) {
   const optRow = skip && !ui.edit ? `<div class="row between" style="margin:2px 0 6px;gap:8px"><span class="mu sm">Optional</span><button class="link b" style="white-space:nowrap" data-a="eDel" data-e="${i}">Heute weglassen</button></div>` : '';
   const t = target(S, e.ex, e.reps, e.n, s), last = t.lastSets, nxt = ui.edit ? -1 : e.sets.findIndex((x) => !x.done); let k = 0;
   const goal = t.mode === 'first' ? `Erstes Mal. Setz die Marke: ${e.n} × ${e.reps}${ex.zeit ? ' Sekunden' : ''}.` : t.mode === 'back' ? 'Nach der Pause: gleiches Gewicht, sauber.' : t.mode === 'up' ? `Heute mehr: ${exTxt(t.top, ex)}` : t.top.w ? `${fmt(t.top.w)} kg halten, mehr Wiederholungen` : `Heute mehr: ${exTxt(t.top, ex)}`;
-  const alts = !ui.edit && !done && ui.alt === i ? similar(S, e.ex, s.entries.map((q) => q.ex)) : null;
+  const alts = !ui.edit && !done && ui.alt === i ? similar(S, e.ex, s.entries.map((q) => q.ex), 3, s.bw ? 'kg' : null) : null;
   const altBox = ui.edit || done ? '' : `${alts ? `<div class="mu sm b" style="margin:2px 0 0">Ausweichen auf ein anderes Gerät, nur heute</div>` : ''}${alts ? `<div class="alts">${alts.map((x, k) => `<div class="alt"><span class="altno">${k + 1}</span>${mini(x)}<span class="grow"><span class="n" style="display:block">${esc(x.name)}</span><span class="mu xs">${EQUIP[x.eq]}</span></span><button class="link b" data-a="swap" data-e="${i}" data-id="${esc(x.id)}">Tauschen</button></div>`).join('')}</div>` : ''}`;
   return `${hd}${optRow}${altBox}${photo ? `<img class="shot" style="margin:6px 0 8px" src="${photo}" alt="Foto vom Gerät">` : ''}${ui.edit ? '' : `<div class="b" style="font-size:15px">${goal}</div>${stuckNow(e.ex) ? tipChip(e.ex, stuckNow(e.ex)) : ''}`}${note ? `<div class="mu sm" style="margin-top:2px">${esc(note)}</div>` : ''}
     ${warmTip(s, e, i, ex)}
@@ -703,6 +704,13 @@ function entry(s, i, open, gi) {
     <div class="row between" style="margin-top:4px;gap:4px">${e.pain ? `<button class="link" data-a="pain" data-e="${i}">Doch weitermachen</button>` : `${e.sets.length && !e.sets[e.sets.length - 1].done ? `<button class="link" data-a="rmSet" data-e="${i}">− Satz</button>` : ''}`}<button class="link" data-a="sheet" data-v="entry" data-e="${i}">Mehr</button></div>`;
 }
 // Einheit am Gewicht, damit klar ist, was gemeint ist
+// Was für ein Tag ist das? Nach Sätzen der Hauptmuskeln: Drücken, Ziehen, Beine, Oberkörper, Unterkörper oder alles
+function dayKind(d) {
+  const c = { push: 0, pull: 0, beine: 0 }, P = ['brust', 'schultern', 'trizeps'], Q = ['ruecken', 'nacken', 'bizeps', 'unterarm'], B = ['quads', 'beinbeuger', 'po', 'waden'];
+  d.items.forEach((i) => { const a = areaOf(getEx(S, i.ex).prim[0]), n = i.sets || 3; if (P.includes(a)) c.push += n; else if (Q.includes(a)) c.pull += n; else if (B.includes(a)) c.beine += n; });
+  const all = c.push + c.pull + c.beine; if (!all) return 'gk';
+  if (c.beine / all >= 0.6) return 'beine'; if (c.push / all >= 0.6) return 'push'; if (c.pull / all >= 0.6) return 'pull'; if (c.beine / all < 0.2) return 'oben'; if (c.beine / all > 0.8) return 'unten'; return 'gk';
+}
 // Kleines i: Erklärung nur auf Antippen, damit die Seite ruhig bleibt
 const infoI = (t) => `<span class="ib" role="button" tabindex="0" data-a="info" data-t="${esc(t)}" aria-label="Erklärung">i</span>`;
 const unitHead = (ex) => (ex.eq === 'kg' ? '+ kg' : ex.perSide ? (ex.eq === 'kh' ? 'kg/Hand' : 'kg/Seite') : ex.eq === 'ma' || ex.eq === 'ka' ? 'kg gesamt' : 'kg');
@@ -777,6 +785,11 @@ const curDay = () => plan(S)?.days.find((d) => d.id === ui.dayId);
 const exSelect = (sel) => `<select id="gex" aria-label="Übung">${usedEx(S).filter((id) => LIB[id] || S.custom[id]).sort((a, b) => getEx(S, a).name.localeCompare(getEx(S, b).name, 'de')).map((id) => `<option value="${esc(id)}" ${id === sel ? 'selected' : ''}>${esc(getEx(S, id).name)}</option>`).join('')}</select>`;
 const cardioForm = (c, btn) => `<div class="chips">${[...new Set([...CARDIO, c.type])].map((t) => `<button data-a="ctype" data-v="${esc(t)}" ${press(t === c.type)}>${esc(t)}</button>`).join('')}</div><div class="row"><div class="grow"><label for="cmin">Minuten</label><input id="cmin" type="text" inputmode="numeric" value="${c.min ?? ''}" placeholder="20"></div>${c.noKm ? '' : `<div class="grow"><label for="ckm">Kilometer</label><input id="ckm" type="text" inputmode="decimal" value="${c.km != null ? fmt(c.km) : ''}" placeholder="wenn du magst"></div>`}</div><button class="btn pri" style="margin-top:16px" data-a="${btn}">Eintragen</button>`;
 const sheets = {
+  bw: () => { const t = nextDay(S), k = t ? dayKind(t) : 'gk', mm = t ? mainMuscles(t).slice(0, 3).map((m) => AREAS[m][0]).join(', ') : '';
+    return `<h2>Kein Gym heute?</h2><p class="mu" style="margin-top:6px">Dann trainierst du mit deinem Körpergewicht. Wie willst du?</p>
+      ${t && k !== 'gk' ? `<button class="opt bopt" style="margin-top:14px" data-a="bwGo" data-v="plan"><b>Plan weiterführen</b><span>${esc(t.name)} ist dran${mm ? `: ${esc(mm)}` : ''}. Die App sucht passende Übungen ohne Geräte, und der Tag zählt in deinem Plan.</span></button>` : ''}
+      <button class="opt bopt" style="margin-top:${t && k !== 'gk' ? 10 : 14}px" data-a="bwGo" data-v="gk"><b>Ganzkörper</b><span>Alles einmal, ohne Geräte. Dein Plan läuft danach normal weiter.</span></button>
+      <p class="mu sm" style="margin-top:12px">Keine Stange für Klimmzüge? Im Training tippst du auf Tauschen und nimmst eine Variante ohne.</p>`; },
   kpick: () => `<h2>Übung für die Kraftkurve</h2>${kurven(S, ui.sf || {}).map((q) => `<button class="li" data-a="kSel" data-id="${esc(q.id)}">${mini(getEx(S, q.id))}<span class="grow n">${esc(getEx(S, q.id).name)}</span><span class="mu sm">${sgn(q.perMonth)} ${q.byW ? 'kg' : 'Wdh.'}</span></button>`).join('')}`,
   urlaub: () => `<h2>Im Urlaub oder krank?</h2><p class="mu" style="margin-top:6px">Dann schalt die Pause an. Flamme und Level frieren ein, bis du wieder da bist.</p><button class="btn ice" style="margin-top:16px" data-a="pause" data-v="urlaub">Ich bin im Urlaub</button><button class="btn ice" style="margin-top:8px" data-a="pause" data-v="krank">Ich bin krank</button><button class="btn gr" style="margin-top:8px" data-a="bwStart">Lieber ohne Geräte trainieren</button><button class="txt" data-a="close">Doch nicht</button>`,
   krank: () => `<h2>Krank oder Schmerzen?</h2><p class="mu" style="margin-top:6px">Dann gibt es keine Diskussion: Pause. Deine Flamme friert ein und geht nicht aus.</p><button class="btn ice" style="margin-top:16px" data-a="pause" data-v="krank">Ich bin krank</button><button class="btn ice" style="margin-top:8px" data-a="pause" data-v="schmerzen">Ich habe Schmerzen</button><p class="mu sm" style="margin-top:12px">Starke Schmerzen, oder sie bleiben? Dann geh zum Arzt.</p><button class="txt" data-a="close">Doch nicht, ich trainiere</button>`,
@@ -927,8 +940,12 @@ const A = {
   cpUse: () => { const p = ui.cp.plan; if (!p) return; S.coachAnswers = { ...ui.cp.a }; delete p.why; S.plans.push(p); S.planId = p.id; S.nextDayId = null; ui.dayId = null; S.onboarded = true; syncGoal(S); ui.cp = null; save(); ui.stack = []; ui.tab = 'plaene'; render(false); scrollTo(0, 0); toast('Plan übernommen. Viel Spaß beim ersten Training.'); },
   setFrame: (d) => { (S.look ??= { frame: 'schlicht', badges: [], seen: [] }).frame = d.id; save(); render(); },
   setBadge: (d) => { const l = ((S.look ??= { frame: 'schlicht', badges: [], seen: [] }).badges ??= []), i = l.indexOf(d.id); if (i >= 0) l.splice(i, 1); else { if (l.length >= 3) return toast('Höchstens drei. Tipp eins an, um es abzuwählen.'); l.push(d.id); } save(); render(); },
-  bwStart: () => { const q = S.coachAnswers || {}, p = coachPlan({ goals: q.goals?.length ? q.goals : ['muskeln'], focus: q.focus || [], days: 3, mins: 45, level: q.level || 'mittel', where: 'kg', avoid: q.avoid || [] }), n = S.sessions.filter((x) => String(x.dayId).startsWith('bw_')).length % 3, d = { ...p.days[n], id: 'bw_' + n, name: `Ohne Geräte ${'ABC'[n]}`, cardio: null };
-    S.active = newSession(S, d); ui.halt = null; ui.openGroup = 0; save(); push({ v: 'training' }); },
+  bwStart: () => openSheet('bw'),
+  bwGo: (d) => { const q = S.coachAnswers || {}, base = { goals: q.goals?.length ? q.goals : ['muskeln'], focus: q.focus || [], mins: 45, level: q.level || 'mittel', where: 'kg', avoid: q.avoid || [] }, today = nextDay(S); let day;
+    if (d.v === 'plan' && today) { const k = dayKind(today), map = { push: [6, 0], pull: [6, 1], beine: [6, 2], oben: [4, 0], unten: [4, 1] }[k];
+      if (map) { const p = coachPlan({ ...base, days: map[0] }); day = { ...p.days[map[1]], id: today.id, name: `${today.name} ohne Geräte`, cardio: null }; } }
+    if (!day) { const p = coachPlan({ ...base, days: 3 }), n = S.sessions.filter((x) => String(x.dayId).startsWith('bw_')).length % 3; day = { ...p.days[n], id: 'bw_' + n, name: 'Ganzkörper ohne Geräte', cardio: null }; }
+    S.active = newSession(S, day); S.active.bw = true; ui.halt = null; ui.openGroup = 0; save(); closeSheet(); push({ v: 'training' }); },
   allT: () => { ui.allT = !ui.allT; render(); },
   setZiel: (d) => { plan(S).goal = d.v; save(); drawSheet(); render(); }, useZiel: () => { planReps(S, plan(S).days, goalOf(plan(S))).forEach((q) => (q.i.reps = q.to)); save(); closeSheet(); render(); toast('Übernommen.'); },
   perWeek: (d) => { const p = plan(S), n = Math.min(7, Math.max(1, goalNow(S) + +d.n)); p.perWeek = n === p.days.length ? null : n; syncGoal(S); save(); drawSheet(); render(); },

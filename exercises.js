@@ -198,6 +198,7 @@ const LIB_RAW = {
   rudern_einarmig_ma: ['Rudern einarmig an der Maschine', 'ma', ['lat_u', 'lat_o'], ['rauten', 'trapez_m', 'schulter_h', 'bizeps_l', 'bizeps_k', 'brachialis'], ['unterarm_a', 'bauch_s'], 1],
   rudern_einarmig_ka: ['Rudern einarmig am Kabel', 'ka', ['lat_u', 'lat_o'], ['rauten', 'trapez_m', 'schulter_h', 'bizeps_l', 'bizeps_k', 'brachialis'], ['unterarm_a', 'bauch_s'], 1],
   kabelrudern_breit: ['Rudern am Kabel, breiter Griff', 'ka', ['rauten', 'trapez_m'], ['lat_o', 'schulter_h', 'bizeps_l', 'bizeps_k', 'brachialis'], ['trapez_u', 'rotatoren', 'unterer']],
+  tisch_rudern: ['Rudern unter dem Tisch', 'kg', ['rauten', 'trapez_m', 'lat_o'], ['lat_u', 'schulter_h', 'bizeps_l', 'bizeps_k', 'brachialis'], ['trapez_u', 'bauch_o', 'unterarm_a']],
   invertiertes_rudern: ['Umgekehrtes Rudern an der Stange', 'kg', ['rauten', 'trapez_m', 'lat_o'], ['lat_u', 'schulter_h', 'bizeps_l', 'bizeps_k', 'brachialis'], ['trapez_u', 'bauch_o', 'unterarm_a']],
   trapbar: ['Kreuzheben mit der Trap-Bar', 'lh', ['quads_m', 'quads_a', 'quads_i', 'po'], ['unterer', 'beinbeuger', 'trapez', 'unterarm_i'], ['lat_u', 'trapez_m', 'adduktoren', 'bauch_o']],
   kh_kreuzheben: ['Kreuzheben mit Kurzhanteln', 'kh', ['po', 'unterer'], ['beinbeuger', 'quads_m', 'quads_a', 'quads_i', 'unterarm_i'], ['trapez', 'trapez_m', 'adduktoren']],

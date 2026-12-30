@@ -251,3 +251,5 @@ body:has(#dock2) .toast{bottom:calc(var(--bot) + 280px)}
 .tteaser{display:block;width:calc(100% + 16px);text-align:left}
 .pills{display:flex;gap:8px;margin-top:10px}
 .pills button{flex:1;min-height:44px;padding:0 10px;border-radius:14px;background:var(--pn2);font-size:13px;font-weight:650;line-height:16px}
+.bopt{flex-direction:column;align-items:flex-start;gap:3px;background:var(--pn2)}
+.bopt b{font-size:17px;font-weight:650}.bopt span{font-size:14px;line-height:19px;color:var(--mu)}

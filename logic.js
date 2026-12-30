@@ -161,7 +161,7 @@ const bodyKg = (S, date) => { const l = S.weights.filter((x) => num(x.kg)).sort(
 // (Ebben 2011, Suprak 2011), der Rest nach Körpersegment-Tabellen gerundet. Bauch, Halten und Kleinkram zählen kein Körpergewicht.
 const BWF = { klimmzuege: 0.95, klimmzuege_unter: 0.95, klimmzuege_neutral: 0.95, klimmzuege_negativ: 0.95, muscle_ups: 0.95, scapula_klimmzuege: 0.95,
   dips: 0.95, dips_trizeps: 0.95, bank_dips: 0.55, liegestuetze: 0.64, liegestuetze_eng: 0.64, scapula_liegestuetze: 0.64, liegestuetze_erhoeht: 0.74,
-  liegestuetze_schraeg: 0.5, pike_pushups: 0.7, handstand: 0.9, invertiertes_rudern: 0.6, kniebeuge_kg: 0.8, pistol: 0.8, sissy_squats: 0.8,
+  liegestuetze_schraeg: 0.5, pike_pushups: 0.7, handstand: 0.9, invertiertes_rudern: 0.6, tisch_rudern: 0.55, kniebeuge_kg: 0.8, pistol: 0.8, sissy_squats: 0.8,
   wadenheben_kg: 1, nordic: 0.6, ghr: 0.6, hip_thrust_ein: 0.6, glute_bridge: 0.5, rueckenstrecker: 0.5, rueckenstrecker_rund: 0.5 };
 const bwShare = (ex) => (!ex || ex.eq !== 'kg' ? 0 : ex.id in BWF ? BWF[ex.id] : LIB[ex.id] ? 0 : 1);
 const needsBody = (ex) => bwShare(ex) > 0;
@@ -272,10 +272,10 @@ function station(e) {
   if (/dips|knieheben_stuetz|^beinheben$|l_sit/.test(e.id)) return 'barren';
   return 'boden';
 }
-function similar(S, id, skip = [], n = 3) {
+function similar(S, id, skip = [], n = 3, eq = null) {
   const ex = getEx(S, id), h = hits([ex]), main = areaOf(ex.prim[0]), home = station(ex);
   const score = (e) => { const g = hits([e]), ks = new Set([...Object.keys(h), ...Object.keys(g)]); let lo = 0, hi = 0; ks.forEach((k) => { lo += Math.min(h[k] || 0, g[k] || 0); hi += Math.max(h[k] || 0, g[k] || 0); }); return (hi ? lo / hi : 0) + (areaOf(e.prim[0]) === main ? 0.25 : 0) + (e.prim.some((m) => ex.prim.includes(m)) ? 0.25 : 0) - (!!e.zeit !== !!ex.zeit ? 1 : 0); };
-  const all = [...Object.values(S.custom).filter((e) => !e.gone), ...Object.values(LIB)].filter((e) => e.id !== id && !skip.includes(e.id) && station(e) !== home).map((e) => ({ e, s: score(e), st: station(e) })).sort((p, q) => q.s - p.s);
+  const all = [...Object.values(S.custom).filter((e) => !e.gone), ...Object.values(LIB)].filter((e) => e.id !== id && !skip.includes(e.id) && station(e) !== home && (!eq || e.eq === eq)).map((e) => ({ e, s: score(e), st: station(e) })).sort((p, q) => q.s - p.s);
   const out = [], used = new Set();
   for (const x of all) { if (out.length >= n) break; if (!used.has(x.st)) { out.push(x.e); used.add(x.st); } }
   for (const x of all) { if (out.length >= n) break; if (!out.includes(x.e)) out.push(x.e); }

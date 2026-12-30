@@ -169,6 +169,7 @@ const HOW = {
   rudern_einarmig_ma: 'Einarmiges Rudern an der Maschine mit Brustpolster.',
   rudern_einarmig_ka: 'Einarmiges Rudern am Kabel, sitzend oder stehend.',
   kabelrudern_breit: 'Rudern am Kabel mit breiter Stange, Ellbogen nach außen.',
+  tisch_rudern: 'Unter einen stabilen Tisch legen, Tischkante greifen, Körper gerade halten und die Brust zur Kante ziehen. Erst prüfen, ob der Tisch hält.',
   invertiertes_rudern: 'Unter einer Stange liegend, Körper gerade, Brust zur Stange ziehen.',
   trapbar: 'Kreuzheben in der sechseckigen Trap-Bar, du stehst in der Mitte. Rückenschonender.',
   kh_kreuzheben: 'Kreuzheben mit zwei Kurzhanteln neben den Beinen.',
