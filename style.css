@@ -262,3 +262,5 @@ body:has(#dock2.min) #app{padding-bottom:130px}
 .dk-two .dk-go{flex:1}
 .dk-more{flex:none;display:flex;align-items:center;gap:4px;height:56px;padding:0 20px;border-radius:28px;background:var(--pn2);font-weight:650;font-size:16px;color:#fff}
 @media (prefers-reduced-motion:reduce){.dock2{transition:none}}
+.dk-body{transition:opacity .25s ease}
+.dock2.min .dk-body{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s .2s}

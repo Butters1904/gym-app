@@ -1,4 +1,4 @@
-const VERSION = '1.14.5';
+const VERSION = '1.14.6';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let S = emptyState();
@@ -364,6 +364,7 @@ function ppCard() {
 }
 // Was ist neu: zeigt nach einem Update kurz die Änderungen, im Profil alle
 const CHANGES = [
+  ['1.14.6', ['Zurück wie beim iPhone: vom linken Rand nach rechts wischen. Geht auch von Trends zurück zur Woche', '„Übung fertig“ oder „+ Satz“ kommt schon nach dem dritten Satz', 'Eingeklappt zeigt die Leiste nur noch Übung, Sätze und Pause']],
   ['1.14.5', ['Die Daumenzone bleibt bei deiner Übung. Nach dem letzten Satz: „Übung fertig“ oder „+ Satz“, die nächste Übung wählst du selbst', 'Leiste runterziehen klappt sie weich ein, hochziehen oder antippen wieder auf. Die Seite scrollt dabei nicht mehr mit']],
   ['1.14.4', ['„Kein Gym?“ fragt jetzt: Plan weiterführen oder Ganzkörper. Beim Plan bekommst du für den Tag, der dran ist, Übungen ohne Geräte, und er zählt im Plan', 'Neue Übung: Rudern unter dem Tisch, falls keine Stange da ist', 'Beim Tauschen ohne Geräte gibt es nur Übungen ohne Geräte']],
   ['1.14.3', ['„Training starten“ rutscht beim Runterscrollen jetzt sichtbar nach unten weg und gleitet beim Hochscrollen wieder rein']],
@@ -737,7 +738,7 @@ function dock(s) {
   if (c.all) return wrap('<div class="grow"><div class="dk-ex">Alles geschafft</div><div class="dk-sub">Stark. Trag noch Cardio ein oder beende das Training.</div></div>', '<button class="dk-go" data-a="finish">Training beenden</button>');
   if (c.pick) return wrap('<div class="grow"><div class="dk-ex">Nächste Übung wählen</div><div class="dk-sub">Tipp oben auf die Übung, an der du jetzt bist</div></div>', '');
   const e = s.entries[c.i], ex = getEx(S, e.ex), nw = e.sets.filter((q) => !q.warm).length;
-  if (c.done) return wrap(`<div class="grow"><div class="dk-ex">${esc(ex.name)}</div><div class="dk-sub">${pl(e.sets.filter((q) => q.done && !q.warm).length, 'Satz', 'Sätze')} geschafft</div></div>`, `<div class="dk-two"><button class="dk-more" data-a="dkMore" data-e="${c.i}">${plus}Satz</button><button class="dk-go" data-a="dkDone">Übung fertig</button></div>`);
+  if (c.done) return wrap(`<div class="grow"><div class="dk-ex">${esc(ex.name)}</div><div class="dk-sub">${pl(e.sets.filter((q) => q.done && !q.warm).length, 'Satz', 'Sätze')} geschafft${e.n > e.sets.filter((q) => q.done && !q.warm).length ? `, im Plan ${e.n}` : ''}</div></div>`, `<div class="dk-two"><button class="dk-more" data-a="dkMore" data-e="${c.i}">${plus}Satz</button><button class="dk-go" data-a="dkDone">Übung fertig</button></div>`);
   const { i, j } = c, x = e.sets[j], sg = suggest(s, e, j), w = x.w ?? sg.w, r = x.r ?? sg.r, k = e.sets.slice(0, j + 1).filter((q) => !q.warm).length, n = Math.max(e.n || 0, nw), body = needsBody(ex) && !bodyKg(S, today());
   const step = (a, id, v, u, ph, dn, up) => `<div class="dk-c"><button data-a="${a}" data-e="${i}" data-j="${j}" data-n="-1" aria-label="${dn}">${minus}</button><label class="dk-n"><input id="${id}" type="text" inputmode="${a === 'pm' ? 'decimal' : 'numeric'}" data-i="${id}" data-e="${i}" data-j="${j}" value="${v ?? ''}" placeholder="${ph}" aria-label="${u}"><span>${u}</span></label><button data-a="${a}" data-e="${i}" data-j="${j}" data-n="1" aria-label="${up}">${plus}</button></div>`;
   const run = S.settings.los && !x.s;
@@ -1019,7 +1020,7 @@ const A = {
     x.w = Math.min(Math.max(0, w || 0), 2000); x.r = Math.min(Math.round(r), 1000); x.done = true; document.activeElement?.blur?.(); if (!ui.edit) x.t = Date.now();
     if (!ui.edit) { let f = Coach.feedback(S, judge(S, s, e, +d.j)); const p = restBefore(e, x), sup = e.ss || s.entries[d.e - 1]?.ss; if ((!f || f.tone === 'ok') && p && !sup && !e.said) { const c = Coach.rest(p, ex); if (c) { f = c; e.said = true; } } const p4 = (!f || f.tone !== 'gut') && fullEntry(e) && !e.tipped && stuckNow(e.ex); if (p4) { e.tipped = true; f = { tone: 'hart', tip: e.ex, head: `${p4.n} Mal ohne Steigerung`, text: `${Coach.tips(S, e.ex, p4)[0].head}. Tipp mich an.` }; } banner(f); ask = S.settings.reserve && !x.warm ? { x, ex, n: e.sets.slice(0, +d.j + 1).filter((q) => !q.warm).length, last: !e.sets.slice(+d.j + 1).some((q) => !q.warm) } : null; }
     // Nächster geplanter Satz kommt gleich dazu, damit die Daumenzone bei der Übung bleibt
-    if (!ui.edit && !e.sets.some((q) => !q.done) && e.sets.filter((q) => !q.warm).length < (e.n || 0)) e.sets.push({ w: null, r: null, warm: false, done: false });
+    if (!ui.edit && !e.sets.some((q) => !q.done) && e.sets.filter((q) => !q.warm).length < Math.min(e.n || 0, 3)) e.sets.push({ w: null, r: null, warm: false, done: false });
     save(); render();
   },
   sessCardio: () => { const c = readCardio(); if (!c) return; const l = W().cardio, k = ui.sheet.k; if (k != null && l[k]) l[k] = { ...l[k], ...c }; else l.push(c); save(); closeSheet(); render(); }, sessCardioX: () => { W().cardio.splice(+ui.sheet.k, 1); save(); closeSheet(); render(); },
@@ -1077,16 +1078,27 @@ const frEnd = (ev) => { if (!fr || ev.touches.length) return; const f = fr, v = 
 document.addEventListener('touchend', frEnd); document.addEventListener('touchcancel', frEnd);
 // Nach links wischen zum Entfernen, mit Rückfrage
 let sw = null, swiped = 0;
-document.addEventListener('touchstart', (ev) => { const el = ev.target.closest('[data-sw]'); if (!el || ev.touches.length > 1) return; const p = ev.touches[0]; sw = { el, x: p.clientX, y: p.clientY, dx: 0, lock: null }; }, { passive: true });
+document.addEventListener('touchstart', (ev) => { const el = ev.target.closest('[data-sw]'); if (!el || ev.touches.length > 1 || ev.touches[0].clientX < 24) return; const p = ev.touches[0]; sw = { el, x: p.clientX, y: p.clientY, dx: 0, lock: null }; }, { passive: true });
 document.addEventListener('touchmove', (ev) => { if (!sw) return; const p = ev.touches[0], dx = p.clientX - sw.x, dy = p.clientY - sw.y; if (sw.lock === null && Math.hypot(dx, dy) > 10) sw.lock = Math.abs(dx) > Math.abs(dy) * 1.3; if (!sw.lock) return; ev.preventDefault(); sw.dx = Math.max(-140, Math.min(0, dx)); sw.el.style.transform = `translateX(${sw.dx}px)`; sw.el.classList.toggle('swon', sw.dx < -80); }, { passive: false });
 const swEnd = () => { if (!sw) return; const s = sw; sw = null; s.el.style.transition = 'transform .18s'; s.el.style.transform = ''; setTimeout(() => { s.el.style.transition = ''; s.el.classList.remove('swon'); }, 200); if (s.lock) swiped = Date.now(); if (s.dx < -80) { const [k, v] = s.el.dataset.sw.split(':'); openSheet('swDel', { k, n: +v }); } };
 // Auf „Heute“ gleitet der Startknopf beim Runterscrollen weg. Hoch scrollen oder ganz unten: wieder da.
 let lastY = 0; window.addEventListener('scroll', () => { const d = $('.dockbar'), y = scrollY; if (!d) { lastY = y; return; } const bottom = innerHeight + y >= document.documentElement.scrollHeight - 40; if (bottom || y < 60 || y < lastY - 6) d.classList.remove('hid'); else if (y > lastY + 6) d.classList.add('hid'); lastY = y; }, { passive: true });
+// Vom linken Rand nach rechts wischen: eine Seite zurück, wie beim iPhone
+const canBack = () => !ui.edit && !ui.reveal && (ui.sheet || ui.stack.length || (ui.tab === 'verlauf' && ui.period.kind === 'trend'));
+function goBack() { if (ui.sheet) return closeSheet(); if (ui.stack.length) return pop(); if (ui.tab === 'verlauf' && ui.period.kind === 'trend') { ui.period = { kind: 'week', off: 0 }; render(false); scrollTo(0, 0); } }
+let eg = null;
+document.addEventListener('touchstart', (ev) => { const t = ev.touches[0]; eg = ev.touches.length === 1 && t.clientX < 24 && canBack() ? { x: t.clientX, y: t.clientY, dx: 0, on: null } : null; }, { passive: true });
+document.addEventListener('touchmove', (ev) => { if (!eg) return; const t = ev.touches[0], dx = t.clientX - eg.x, dy = t.clientY - eg.y; if (eg.on === null && Math.hypot(dx, dy) > 10) eg.on = dx > Math.abs(dy); if (!eg.on) return; ev.preventDefault(); eg.dx = Math.max(0, dx); const el = ui.sheet ? $('#layer .sheet > div') : $('#app'); if (el) { el.style.transition = 'none'; el.style.transform = `translateX(${eg.dx * (ui.sheet ? 1 : 0.85)}px)`; el.style.opacity = String(1 - Math.min(0.3, eg.dx / 900)); } }, { passive: false });
+const egEnd = () => { if (!eg) return; const g = eg; eg = null; if (!g.on) return; swiped = Date.now(); const el = ui.sheet ? $('#layer .sheet > div') : $('#app'); const done = g.dx > Math.min(120, innerWidth * 0.3);
+  if (!el) return done && goBack();
+  el.style.transition = 'transform .24s cubic-bezier(.32,.72,0,1),opacity .24s'; el.style.transform = done ? 'translateX(100%)' : ''; el.style.opacity = done ? '0' : '';
+  setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; if (done) { goBack(); const n = $('#app'); n.style.transform = 'translateX(-28px)'; n.style.opacity = '.6'; requestAnimationFrame(() => { n.style.transition = 'transform .28s cubic-bezier(.32,.72,0,1),opacity .28s'; n.style.transform = ''; n.style.opacity = ''; setTimeout(() => (n.style.transition = ''), 300); }); } }, done ? 220 : 250); };
+document.addEventListener('touchend', egEnd); document.addEventListener('touchcancel', egEnd);
 // Daumenzone mit dem Finger ziehen: runter klappt sie ein, hoch wieder auf. Die Seite scrollt dabei nicht mit.
 let dg = null;
 document.addEventListener('touchstart', (ev) => { const d = ev.target.closest('#dock2'); if (!d || ev.target.closest('input') || ev.touches.length > 1) return; dg = { d, y: ev.touches[0].clientY, dy: 0, min: d.classList.contains('min'), moved: false }; }, { passive: true });
-document.addEventListener('touchmove', (ev) => { if (!dg) return; const dy = ev.touches[0].clientY - dg.y; if (!dg.moved && Math.abs(dy) < 10) return; dg.moved = true; ev.preventDefault(); dg.dy = dy; const bot = Math.max(0, parseFloat(getComputedStyle(dg.d).paddingBottom) - 16), H = dg.d.offsetHeight - 84 - bot, t = Math.max(-12, Math.min(H + 12, (dg.min ? H : 0) + dy)); dg.d.style.transition = 'none'; dg.d.style.transform = `translateY(${t}px)`; }, { passive: false });
-const dgEnd = () => { if (!dg) return; const g = dg; dg = null; if (!g.moved) return; swiped = Date.now(); g.d.style.transition = ''; g.d.style.transform = ''; const toMin = g.min ? g.dy > -40 : g.dy > 40; if (toMin !== g.min) A.dkToggle(); };
+document.addEventListener('touchmove', (ev) => { if (!dg) return; const dy = ev.touches[0].clientY - dg.y; if (!dg.moved && Math.abs(dy) < 10) return; dg.moved = true; ev.preventDefault(); dg.dy = dy; const bot = Math.max(0, parseFloat(getComputedStyle(dg.d).paddingBottom) - 16), H = dg.d.offsetHeight - 84 - bot, t = Math.max(-12, Math.min(H + 12, (dg.min ? H : 0) + dy)); dg.d.style.transition = 'none'; dg.d.style.transform = `translateY(${t}px)`; const b = dg.d.querySelector('.dk-body'); if (b) { b.style.transition = 'none'; b.style.visibility = 'visible'; b.style.opacity = String(Math.max(0, 1 - t / Math.max(1, H) * 1.4)); } }, { passive: false });
+const dgEnd = () => { if (!dg) return; const g = dg; dg = null; if (!g.moved) return; swiped = Date.now(); g.d.style.transition = ''; g.d.style.transform = ''; const b = g.d.querySelector('.dk-body'); if (b) { b.style.transition = ''; b.style.opacity = ''; b.style.visibility = ''; } const toMin = g.min ? g.dy > -40 : g.dy > 40; if (toMin !== g.min) A.dkToggle(); };
 document.addEventListener('touchend', dgEnd); document.addEventListener('touchcancel', dgEnd);
 document.addEventListener('touchend', swEnd); document.addEventListener('touchcancel', swEnd);
 document.addEventListener('click', (ev) => { if (Date.now() - swiped < 400) return; const el = ev.target.closest('[data-a]'); if (!el || el.disabled) return; if (el.dataset.a === 'shade' && ev.target !== el) return; A[el.dataset.a]?.(el.dataset, el); });
