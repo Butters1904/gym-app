@@ -1,4 +1,4 @@
-const VERSION = '1.14.2';
+const VERSION = '1.14.3';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let S = emptyState();
@@ -364,6 +364,7 @@ function ppCard() {
 }
 // Was ist neu: zeigt nach einem Update kurz die Änderungen, im Profil alle
 const CHANGES = [
+  ['1.14.3', ['„Training starten“ rutscht beim Runterscrollen jetzt sichtbar nach unten weg und gleitet beim Hochscrollen wieder rein']],
   ['1.14.2', ['Training starten steht jetzt allein unten, „Kein Gym?“ ist ein eigener kleiner Knopf neben „Krank oder Schmerzen?“', 'Klarere Ansage vom Trainer beim ersten Mal']],
   ['1.14.1', ['Auf „Heute“ gleitet „Training starten“ beim Runterscrollen weg und ist ganz unten wieder da', 'Neue Kachel „Trends“ in Woche, Monat und Jahr, ein Tipp führt hin']],
   ['1.14.0', ['Daumenzone im Training: Gewicht, Wiederholungen und „Satz fertig“ groß unten, dazu die Pause, die hochzählt, und wie viel du heute gedrückt und gezogen hast', 'Kein Los-Knopf mehr nötig. Wer genau messen will, schaltet ihn im Profil an', 'Neuer Reiter Statistik mit Trends: Kraftkurve mit Rechenweg, Fortschritt pro Übung, Sätze pro Woche, deine starke Zeit und Comeback-Tempo. Filter nach Muskelgruppe und Gerät', 'Gesperrte Statistiken zeigen, wie weit du bist, und melden sich, wenn sie frei sind', 'Körpergewicht zählt jetzt anteilig: Klimmzüge und Dips fast ganz, Liegestütze etwa zwei Drittel, Bauchübungen nicht', 'Pro Hand oder gesamt steht jetzt klar am Gewicht und lässt sich pro Übung umstellen', 'Neue Flammen: werden mit der Serie kräftiger, in der Woche gelb, geschafft in deiner Serienfarbe', 'Doppel-XP-Wochenende wird angekündigt, EP heißen jetzt XP', 'Aufwärm-Hinweis nur bei der ersten schweren Übung je Muskelgruppe', 'Vergessen, das Training zu beenden? Es endet jetzt kurz nach dem letzten Satz', 'Vor dem Abstieg fragt die App, ob du im Urlaub bist', 'Ruhiger, einheitlicher Look überall']],
