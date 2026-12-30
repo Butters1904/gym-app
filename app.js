@@ -1,4 +1,4 @@
-const VERSION = '1.14.8';
+const VERSION = '1.14.9';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let S = emptyState();
@@ -365,6 +365,7 @@ function ppCard() {
 }
 // Was ist neu: zeigt nach einem Update kurz die Änderungen, im Profil alle
 const CHANGES = [
+  ['1.14.9', ['Der Bildschirm bleibt an, solange dein Training läuft. Nach 15 Minuten ohne Tippen geht er wieder normal aus, das spart Akku']],
   ['1.14.8', ['Tipp in der Statistik auf das Fazit: Während der Woche siehst du den Zwischenstand, danach das ganze Fazit mit Vergleich zur Vorwoche und deinen stärksten Sätzen']],
   ['1.14.7', ['Training starten zeigt zuerst deine Übungen, die geplante ist markiert', 'XP: Dranbleiben zählt jetzt mehr als Rekorde. Deine bisherigen XP bleiben', 'Cardio kannst du am selben Tag nachtragen, die XP zählen mit', 'Neu im Profil: Dropsatz-Knopf und „So funktioniert’s“'], ['Supersätze wechseln die Übung von selbst', 'beim Zurückwischen siehst du die vorige Seite', 'Knöpfe federn beim Drücken nach', 'Neue bekommen ihren Rang nach dem ersten Training']],
   ['1.14.6', ['Zurück wie beim iPhone: vom linken Rand nach rechts wischen. Geht auch von Trends zurück zur Woche', '„Übung fertig“ oder „+ Satz“ kommt schon nach dem dritten Satz', 'Eingeklappt zeigt die Leiste nur noch Übung, Sätze und Pause']],
@@ -895,7 +896,22 @@ const closeSheet = () => { ui.sheet = null; drawSheet(); };
 // ---------- Zeichnen und Navigation
 const cur = () => (!S.onboarded ? { v: 'start' } : ui.stack[ui.stack.length - 1] || { v: ui.tab });
 const screen = () => { const c = cur(); return views[c.v](c); };
+// Bildschirm anlassen, solange ein Training läuft. Nach 15 Minuten ohne Tippen wieder normal, falls das Beenden vergessen wurde
+const AWAKE_MS = 15 * 6e4;
+let wake = null, wakeAsk = false, touched = Date.now();
+const wantAwake = () => !!S?.active && !document.hidden && Date.now() - touched < AWAKE_MS;
+async function syncWake() {
+  if (!wantAwake()) { const w = wake; wake = null; w?.release().catch(() => {}); return; }
+  if (wake || wakeAsk || !navigator.wakeLock) return;
+  wakeAsk = true;
+  try { const w = await navigator.wakeLock.request('screen'); w.addEventListener('release', () => { if (wake === w) wake = null; }); if (wantAwake()) wake = w; else w.release().catch(() => {}); } catch {} // geht zum Beispiel im Stromsparmodus nicht, dann bleibt alles wie bisher
+  wakeAsk = false;
+}
+document.addEventListener('pointerdown', () => { touched = Date.now(); syncWake(); }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) touched = Date.now(); syncWake(); });
+setInterval(syncWake, 3e4);
 function render(keep = true) {
+  syncWake();
   const y = scrollY, app = $('#app'); app.innerHTML = screen(); const c = cur(), isTab = S.onboarded && !ui.stack.length;
   app.style.paddingBottom = (rest || ask) && c.v === 'training' ? (rest && ask ? '230px' : ask ? '170px' : '110px') : ''; drawAsk(); app.className = isTab ? (c.v === 'heute' ? 'dock' : '') : 'bare';
   $('#nav').innerHTML = isTab ? navHTML() : '';
