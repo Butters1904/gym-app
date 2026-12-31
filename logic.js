@@ -15,7 +15,7 @@ const today = () => iso(NOW());
 function emptyState() {
   return {
     schema: SCHEMA, onboarded: false,
-    profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false, warmHint: true, los: false, drop: false },
+    profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false, warmHint: true, los: false, drop: false, trainer: false },
     custom: {}, meta: {}, plans: [], planId: null, goalLog: [],
     fav: {}, sessions: [], active: null, pauses: [], weights: [], goals: [], seen: {}, nextDayId: null, lastBackup: null, firstUse: today(),
     recovery: [] // Platz für Whoop: { date, score, quelle }

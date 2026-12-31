@@ -1,7 +1,7 @@
 // Prüft die Rechenlogik: node test.js
 const fs = require('fs'), assert = require('assert');
-const src = ['muscles', 'exercises', 'howto', 'logic', 'coachplan', 'levels', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
-const L = new Function(src + '\nreturn {areaOf,kurve,kurven,epley,fit,curve,weekSets,strongTime,comeback,statsUnlocked,kurveNext,coachPlan,CP_GOALS,CP_FOCUS,CP_AVOID,CP_POOL,CP_BAN,areaSets,compare,milestone,pushPull,sinceStart,switches,level,rankFor,RANKS,epFor,lvOf,doubleDay,EP,station,similar,HOW,planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
+const src = ['muscles', 'exercises', 'howto', 'logic', 'coachplan', 'trainer', 'levels', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
+const L = new Function(src + '\nreturn {trOn,trDeload,trStalled,trPrepare,areaOf,kurve,kurven,epley,fit,curve,weekSets,strongTime,comeback,statsUnlocked,kurveNext,coachPlan,CP_GOALS,CP_FOCUS,CP_AVOID,CP_POOL,CP_BAN,areaSets,compare,milestone,pushPull,sinceStart,switches,level,rankFor,RANKS,epFor,lvOf,doubleDay,EP,station,similar,HOW,planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok  ' + name); };
 const mk = (goal = 3) => { const S = L.emptyState(); S.plans = [{ id: 'p', name: 'P', days: Array.from({ length: goal }, (_, i) => ({ id: 'd' + i, name: 'T' + i, items: [{ ex: 'bankdruecken', sets: 3, reps: 8 }] })) }]; S.planId = 'p'; S.goalLog = [{ from: '2026-01-05', goal }]; return S; };
 let k = 0; const add = (S, date, sets, ex = 'bankdruecken', dayId = 'd0') => { const s = { id: 's' + k++, date, start: +new Date(date + 'T12:00'), dayId, name: '', minutes: 60, entries: [{ ex, n: 3, reps: 8, sets: sets.map(([w, r, warm]) => ({ w, r, warm: !!warm, done: true })) }], cardio: [] }; S.sessions.push(s); return s; };
@@ -136,3 +136,15 @@ console.log(`${n} Prüfungen bestanden`);
   const k = L.kurve(S, 'bankdruecken'); assert.ok(k, 'Kurve frei'); assert.ok(Math.abs(k.perMonth - 2.5 * (1 + 8 / 30) * 30.44 / 7) < 0.01, k.perMonth); assert.ok(k.r2 > 0.99);
   const S2 = mk(); S2.sessions = []; for (let i = 0; i < 5; i++) add(S2, L.addDays(L.today(), -7 * (6 - i)), [[60, 8]]); assert.equal(L.kurve(S2, S2.sessions[0].entries[0].ex), null);
   assert.equal(Math.round(L.epley({ w: 100, r: 20 }) * 10), Math.round(100 * 1.4 * 10)); console.log('ok  Kraftkurve: Epley, Regression, frei ab 6 Trainings über 4 Wochen'); }
+{ const S = mk(); S.sessions = []; [[60, 8], [62.5, 8], [62.5, 7], [62.5, 6], [62.5, 7]].forEach((x, i) => add(S, L.addDays(L.today(), -7 * (5 - i)), [x, x, x]));
+  assert.equal(L.target(S, 'bankdruecken', 8, 3).mode, 'same', 'ohne Trainer kein Neuaufbau');
+  S.settings.trainer = true; S.trainerSince = L.addDays(L.today(), -35 + 7);
+  assert.ok(L.trStalled(S, 'bankdruecken'), 'drei Trainings ohne Fortschritt');
+  const t = L.target(S, 'bankdruecken', 8, 3); assert.equal(t.mode, 'reset'); assert.equal(t.sets[0].w, 57.5);
+  const s = { id: 'neu', date: L.today(), start: Date.now(), entries: [{ ex: 'bankdruecken', n: 3, reps: 8, sets: [] }], cardio: [] }; L.trPrepare(S, s); assert.equal(S.trReset.bankdruecken, L.today());
+  const S2 = mk(); S2.sessions = []; add(S2, L.addDays(L.today(), -7), [[60, 8], [60, 8], [60, 8]]); S2.settings.trainer = true;
+  S2.trainerSince = L.addDays(L.today(), -35); assert.ok(L.trDeload(S2), 'sechste Woche ist leicht');
+  const d = L.target(S2, 'bankdruecken', 8, 4); assert.equal(d.mode, 'deload'); assert.equal(d.sets.length, 2); assert.equal(d.sets[0].w, 60);
+  S2.trainerSince = L.addDays(L.today(), -14); assert.ok(!L.trDeload(S2)); assert.equal(L.target(S2, 'bankdruecken', 8, 3).mode, 'up');
+  S2.recovery = { date: L.today(), score: 20 }; assert.equal(L.target(S2, 'bankdruecken', 8, 3).mode, 'hold'); assert.equal(L.target(S2, 'bankdruecken', 8, 3).sets[0].w, 60);
+  console.log('ok  Trainer: Neuaufbau bei Stillstand, leichte Woche, rote Erholung hält das Gewicht'); }
