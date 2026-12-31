@@ -15,6 +15,8 @@ const Coach = {
     if (!hist) { const f = getEx(S, d.items[0].ex).name; return daily([`Erstes Mal ${f}: Was du heute schaffst, ist ab dann dein Minimum.`, `Heute setzt du die Marke bei ${f}. Nächstes Mal mindestens so viel.`]); }
     const n = getEx(S, hist.i.ex).name, w = fmt(hist.t.min);
     if (hist.t.mode === 'back') return 'Du warst weg. Heute sauber wieder rein, ohne Rekordjagd.';
+    if (typeof trDeload === 'function' && trDeload(S)) return 'Leichte Woche. Weniger Sätze, gleiches Gewicht. Danach bist du stärker.';
+    if (hist.t.mode === 'reset') return `${getEx(S, hist.i.ex).name} steht still. Heute etwas leichter, dann baust du neu auf.`;
     const left = Math.max(0, st.goal - st.done), days = 7 - ((day(today()).getDay() + 6) % 7);
     if (left && left >= days && st.n) return `Noch ${left} Trainings, noch ${days} ${days === 1 ? 'Tag' : 'Tage'}. Die Flamme wartet nicht.`;
     return daily([`${n}: Unter ${w} kg gehst du nicht nach Hause.`, `${w} kg bei ${n} hast du schon geschafft. Das ist heute das Minimum.`, 'Schlecht geschlafen? Die Hantel weiß davon nichts.', `Letztes Mal ${w} kg bei ${n}. Weniger gibt es heute nicht.`, 'Keine Lust ist kein Grund. Fang an.']);
