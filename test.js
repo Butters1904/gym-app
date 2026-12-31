@@ -102,9 +102,9 @@ console.log(`${n} Prüfungen bestanden`);
   const r = L.rankFor(S, ['brust_oben']).slice(0, 5).map((x) => x.e.id); assert.ok(r.includes('kh_schraegbank'), r.join()); assert.equal(L.rankFor(S, ['brust_oben'])[0].best, 3);
   const T = L.trophies(L.emptyState()).filter((x) => x.group === 'legende'); assert.equal(T.length, 7); assert.ok(T.filter((x) => x.quote).every((x) => x.who));
   console.log('ok  Level, Muskelsuche, Legenden:', r.join(', ')); }
-{ const v = [17, 350, 4200, 98000, 1e6].map((k) => L.compare(k, 3)); assert.ok(v.every((x) => x && !/einen eine|einen leere|undefined|NaN/.test(x)), v.join(' | '));
+{ const v = [17, 350, 4200, 98000, 1e6].map((k) => L.compare(k, 3)); assert.ok(v.every((x) => x && !/einen eine |einen leere |undefined|NaN/.test(x)), v.join(' | '));
   for (let sd = 0; sd < 40; sd++) for (const k of [20, 999, 5500, 64000]) assert.ok(L.compare(k, sd).length > 10);
-  assert.equal(L.milestone(1200).next[1], 'ein VW Golf'); assert.equal(L.milestone(50000).done[0], 42000);
+  assert.equal(L.milestone(1200).next[1], 'ein VW Golf'); assert.equal(L.milestone(50000).done[0], 45000);
   const S = mk(); add(S, '2026-01-10', [[80, 8], [80, 8]]); const pp = L.pushPull(S, S.sessions); assert.equal(pp.push, 2); assert.equal(pp.pull, 0);
   console.log('ok  Vergleiche, Marken, Drücken und Ziehen:', v[2]); }
 { // Trainer baut den Plan

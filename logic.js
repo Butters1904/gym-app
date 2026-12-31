@@ -301,15 +301,15 @@ function rankFor(S, mus) {
 }
 // ---- Vergleiche: wie schwer ist das eigentlich? Ungefähre, gerundete Gewichte
 const OBJ = [
-  [17, 'ein Kasten Bier', 'einen Kasten Bier', 'Kästen Bier'], [70, 'eine Waschmaschine', 'eine Waschmaschine', 'Waschmaschinen'], [180, 'ein Gorilla', 'einen Gorilla', 'Gorillas'],
+  [17, 'ein Kasten Bier', 'einen Kasten Bier', 'Kästen Bier'], [30, 'ein Labrador', 'einen Labrador', 'Labradore'], [70, 'eine Waschmaschine', 'eine Waschmaschine', 'Waschmaschinen'], [150, 'ein Sumo-Ringer', 'einen Sumo-Ringer', 'Sumo-Ringer'], [180, 'ein Gorilla', 'einen Gorilla', 'Gorillas'], [230, 'ein Motorrad', 'ein Motorrad', 'Motorräder'], [300, 'ein Grizzlybär', 'einen Grizzlybären', 'Grizzlybären'],
   [450, 'ein Eisbär', 'einen Eisbären', 'Eisbären'], [480, 'ein Konzertflügel', 'einen Konzertflügel', 'Konzertflügel'], [600, 'ein Pferd', 'ein Pferd', 'Pferde'],
   [700, 'eine Milchkuh', 'eine Milchkuh', 'Milchkühe'], [900, 'ein Smart', 'einen Smart', 'Smarts'], [1300, 'ein VW Golf', 'einen VW Golf', 'VW Golf'],
-  [1500, 'ein Nilpferd', 'ein Nilpferd', 'Nilpferde'], [2500, 'ein großer Geländewagen', 'einen großen Geländewagen', 'große Geländewagen'],
+  [1500, 'ein Nilpferd', 'ein Nilpferd', 'Nilpferde'], [2300, 'ein Nashorn', 'ein Nashorn', 'Nashörner'], [2500, 'ein großer Geländewagen', 'einen großen Geländewagen', 'große Geländewagen'],
   [4000, 'ein Asiatischer Elefant', 'einen Asiatischen Elefanten', 'Asiatische Elefanten'], [6000, 'ein Elefantenbulle', 'einen Elefantenbullen', 'Elefantenbullen'],
-  [8000, 'ein T-Rex', 'einen T-Rex', 'T-Rex'], [12000, 'ein Linienbus', 'einen Linienbus', 'Linienbusse'], [40000, 'ein voll beladener Sattelzug', 'einen voll beladenen Sattelzug', 'voll beladene Sattelzüge'],
-  [42000, 'ein leerer Airbus A320', 'einen leeren Airbus A320', 'leere Airbus A320'], [80000, 'ein ICE-Triebkopf', 'einen ICE-Triebkopf', 'ICE-Triebköpfe'],
+  [8000, 'ein T-Rex', 'einen T-Rex', 'T-Rex'], [12000, 'ein Linienbus', 'einen Linienbus', 'Linienbusse'], [16000, 'ein Feuerwehrauto', 'ein Feuerwehrauto', 'Feuerwehrautos'], [40000, 'ein voll beladener Sattelzug', 'einen voll beladenen Sattelzug', 'voll beladene Sattelzüge'],
+  [42000, 'ein leerer Airbus A320', 'einen leeren Airbus A320', 'leere Airbus A320'], [45000, 'ein Pottwal', 'einen Pottwal', 'Pottwale'], [80000, 'ein ICE-Triebkopf', 'einen ICE-Triebkopf', 'ICE-Triebköpfe'],
   [150000, 'ein Blauwal', 'einen Blauwal', 'Blauwale'], [180000, 'eine leere Boeing 747', 'eine leere Boeing 747', 'leere Boeing 747'],
-  [400000, 'ein voll beladener Jumbojet', 'einen voll beladenen Jumbojet', 'voll beladene Jumbojets'], [7300000, 'der ganze Eiffelturm aus Stahl', 'den ganzen Eiffelturm', 'Eiffeltürme']
+  [225000, 'die Freiheitsstatue', 'die Freiheitsstatue', 'Freiheitsstatuen'], [400000, 'ein voll beladener Jumbojet', 'einen voll beladenen Jumbojet', 'voll beladene Jumbojets'], [635000, 'die Christusstatue in Rio', 'die Christusstatue in Rio', 'Christusstatuen in Rio'], [2900000, 'eine Saturn-V-Rakete beim Start', 'eine Saturn-V-Rakete', 'Saturn-V-Raketen'], [7300000, 'der ganze Eiffelturm aus Stahl', 'den ganzen Eiffelturm', 'Eiffeltürme']
 ];
 const nice = (n) => (n < 10 ? Math.round(n * 2) / 2 : Math.round(n)).toLocaleString('de-DE');
 // Ein Vergleich für ein Gewicht, mit wechselnden Sätzen. seed sorgt dafür, dass nicht immer derselbe kommt.
