@@ -1,6 +1,6 @@
 // Prüft die Rechenlogik: node test.js
 const fs = require('fs'), assert = require('assert');
-const src = ['muscles', 'exercises', 'howto', 'logic', 'coachplan', 'trainer', 'levels', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
+const src = ['muscles', 'exercises', 'howto', 'logic', 'vergleich', 'legenden', 'coachplan', 'trainer', 'levels', 'coach'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n');
 const L = new Function(src + '\nreturn {trOn,trDeload,trStalled,trPrepare,areaOf,kurve,kurven,epley,fit,curve,weekSets,strongTime,comeback,statsUnlocked,kurveNext,coachPlan,CP_GOALS,CP_FOCUS,CP_AVOID,CP_POOL,CP_BAN,areaSets,compare,milestone,pushPull,sinceStart,switches,level,rankFor,RANKS,epFor,lvOf,doubleDay,EP,station,similar,HOW,planReps,goalOf,AREAS,getEx,plateau,addDays,emptyState,normalize,syncGoal,streak,nextDay,target,judge,records,trophies,stats,period,volume,stagnant,weekStart,Coach,setNow:(d)=>{NOW=()=>new Date(d)},today,bestSet,closeSession,newSession,hits,rests,restBefore,heavy,LIB,GROUPS,MF,MB,areaOf,TEMPLATES,D};')();
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok  ' + name); };
 const mk = (goal = 3) => { const S = L.emptyState(); S.plans = [{ id: 'p', name: 'P', days: Array.from({ length: goal }, (_, i) => ({ id: 'd' + i, name: 'T' + i, items: [{ ex: 'bankdruecken', sets: 3, reps: 8 }] })) }]; S.planId = 'p'; S.goalLog = [{ from: '2026-01-05', goal }]; return S; };
@@ -146,5 +146,36 @@ console.log(`${n} Prüfungen bestanden`);
   S2.trainerSince = L.addDays(L.today(), -35); assert.ok(L.trDeload(S2), 'sechste Woche ist leicht');
   const d = L.target(S2, 'bankdruecken', 8, 4); assert.equal(d.mode, 'deload'); assert.equal(d.sets.length, 2); assert.equal(d.sets[0].w, 60);
   S2.trainerSince = L.addDays(L.today(), -14); assert.ok(!L.trDeload(S2)); assert.equal(L.target(S2, 'bankdruecken', 8, 3).mode, 'up');
-  S2.recovery = { date: L.today(), score: 20 }; assert.equal(L.target(S2, 'bankdruecken', 8, 3).mode, 'hold'); assert.equal(L.target(S2, 'bankdruecken', 8, 3).sets[0].w, 60);
+  S2.recovery = [{ date: L.today(), score: 20 }]; assert.equal(L.target(S2, 'bankdruecken', 8, 3).mode, 'hold'); assert.equal(L.target(S2, 'bankdruecken', 8, 3).sets[0].w, 60);
   console.log('ok  Trainer: Neuaufbau bei Stillstand, leichte Woche, rote Erholung hält das Gewicht'); }
+// ---- Vergleich, Ziele, Erholung, Legenden
+{
+  const X = new Function(src + '\nreturn {vRank,V_BANK,V_KDK,V_LIEG,vAll,vText,vList,vFinish,vStrength,vFacts,vReady,vDay,vSets,VQ,V_TXT,goalState,goalSteps,recoveryMap,LEGENDS,legendDay,LIB,emptyState,normalize,trReport,trPrepare,newSession,today,addDays,compare,OBJ,D,areaOf,getEx,goalsOpen,setNow:(d)=>{NOW=()=>new Date(d)}};')();
+  // Tabellen: gleich lang und fallend
+  for (const T of [X.V_BANK, ...Object.values(X.V_KDK), X.V_LIEG]) for (const sx of ['m', 'w']) T[sx].forEach((r) => { assert.equal(r[2].length, r[3].length); r[3].slice(1).forEach((v, i) => assert.ok(v < r[3][i], r.join())); });
+  const row = X.V_BANK.m[1]; assert.equal(X.vRank(row, 1.06).p, 50); assert.equal(X.vRank(row, 1.63).over, true); assert.equal(X.vRank(row, 0.5), null); assert.equal(X.vRank(row, 1.12).p, 57);
+  const S = X.emptyState(); S.profile = { name: 'T', sex: 'm', born: new Date().getFullYear() - 27 }; S.weights = [{ date: X.today(), kg: 80 }]; S.settings.trainer = true; S.trainerSince = X.addDays(X.today(), -20);
+  S.plans = [{ id: 'p', name: 'P', days: ['dv_pull', 'dv_push', 'dv_beine', 'dv_ok', 'arme', 'schultern_bauch', 'uk2'].map((k) => ({ id: k, name: X.D[k][0], items: X.D[k][1].map(([ex, sets, reps, opt]) => ({ ex, sets, reps, opt: !!opt })) })) }]; S.planId = 'p';
+  let id = 0; const put = (ago, l, min = 80, card = 0) => S.sessions.push({ id: 'x' + id++, date: X.addDays(X.today(), -ago), start: +new Date(X.addDays(X.today(), -ago) + 'T08:00'), minutes: min, dayId: 'a', name: '', entries: l.map(([ex, w, r, n = 4]) => ({ ex, n, reps: r, sets: Array.from({ length: n }, () => ({ w, r, warm: false, done: true })) })), cardio: card ? [{ type: 'Laufband', min: card }] : [] });
+  for (let k = 27; k >= 0; k -= 2) put(k, [['bankdruecken', 60 + (27 - k), 8], ['kreuzheben', 130, 5], ['kniebeuge', 110, 6], ['liegestuetze', 0, 35, 2], ['latzug', 50 + (27 - k), 10]], 125, 60);
+  const all = X.vAll(S), txt = new Set(all.flatMap((f) => X.vList(f).map((g) => g(f)))); for (const q of txt) assert.ok(!/undefined|NaN|null|Infinity/.test(q), q); assert.ok(txt.size >= 100, 'nur ' + txt.size + ' Vergleiche');
+  all.forEach((f) => { assert.ok(X.VQ[f.src], f.src); assert.ok(/\d.*%/.test(f.big), f.big); });
+  const seen = S.sessions.map((s, i) => { const q = X.vFinish(S, s, i); assert.equal(q.main.k, 'kraft'); return X.vText(q.main, i) + X.vText(q.second, i); }); assert.ok(new Set(seen).size >= 12, 'zu viele Wiederholungen: ' + new Set(seen).size);
+  const N = X.emptyState(); N.sessions = [S.sessions[S.sessions.length - 1]]; assert.ok(X.vFinish(N, N.sessions[0], 3).main); assert.equal(X.vStrength(N).length, 0);
+  console.log(`ok  Vergleiche: ${txt.size} verschiedene Sätze für einen Nutzer, alle mit Quelle`);
+  // Gewichtsvergleiche: in 20 Trainings mit gleichem Gewicht keine Wiederholung
+  for (const w of [6000, 9500, 14000]) { const l = Array.from({ length: 12 }, (_, i) => X.compare(w, i).replace(/[\d.,]+/g, '')); assert.equal(new Set(l).size, 12, w + ''); } assert.ok(X.OBJ.length >= 90); X.OBJ.forEach((o) => assert.equal(o.length, 4));
+  // Ziele
+  const g = { id: 'g', ex: 'bankdruecken', w: 140, r: 1, by: X.addDays(X.today(), 120), d0: X.addDays(X.today(), -30), e0: 100 }, z = X.goalState(S, g); assert.equal(z.need, 140); assert.ok(['kurs', 'vorne'].includes(z.st), z.st); assert.ok(z.p > 0 && z.p < 1);
+  assert.equal(X.goalState(S, { ...g, by: X.addDays(X.today(), 10), d0: X.addDays(X.today(), -90), e0: 60 }).st, 'hinten'); assert.equal(X.goalState(S, { ...g, w: 80, r: 8 }).st, 'geschafft'); assert.equal(X.goalState(S, { ...g, ex: 'beinpresse' }).st, 'neu');
+  const st = X.goalSteps(S, g, 2.5); assert.ok(st.length >= 2 && st[st.length - 1].w === 140); st.slice(1).forEach((q, i) => assert.ok(q.w > st[i].w));
+  S.goals = [{ ...g, by: X.addDays(X.today(), 10), d0: X.addDays(X.today(), -90), e0: 60 }]; const ns = X.trPrepare(S, X.newSession(S, { id: 'd', name: 'T', items: [{ ex: 'bankdruecken', sets: 3, reps: 8 }] })); assert.equal(ns.entries[0].n, 4); assert.ok(ns.entries[0].trPlus); assert.ok(X.trReport(S).length >= 2);
+  console.log('ok  Eigene Ziele: Kurs, Zwischenziele, Trainer hilft nach');
+  // Erholung: frisch rot, nach drei Tagen erholt
+  const E = X.emptyState(), now = Date.now(); E.sessions = [{ ...S.sessions[S.sessions.length - 1], date: X.today(), start: now - 3 * 36e5, end: now - 36e5 }]; const m0 = X.recoveryMap(E, now); assert.ok(m0.brust.f > 0.9); assert.equal(Object.keys(X.recoveryMap(E, now + 72 * 36e5)).length, 0); assert.ok(X.recoveryMap(E, now + 24 * 36e5).brust.f < m0.brust.f);
+  // Legenden: genau sieben, nur Übungen, die es gibt, gleiche Muskelbereiche
+  assert.deepEqual(X.LEGENDS.map((l) => l.id), ['arnold', 'ronnie', 'ruehl', 'urs', 'haney', 'heath', 'yates']);
+  X.LEGENDS.forEach((l) => Object.entries(l.ex).forEach(([a, q]) => q.forEach((e) => assert.ok(X.LIB[e], l.id + ' ' + e))));
+  X.LEGENDS.forEach((l) => S.plans[0].days.forEach((d) => { const q = X.legendDay(S, l.id, d), ids = q.day.items.map((i) => i.ex); assert.equal(new Set(ids).size, ids.length, l.id + d.id); assert.ok(ids.length >= Math.min(4, d.items.filter((i) => !i.opt).length), l.id + ' ' + d.id + ' ' + ids); assert.equal(q.day.id, d.id); assert.ok(q.day.items.some((i) => !i.own), l.id + ' ' + d.id); const n = q.day.items.reduce((s, i) => s + i.sets, 0); assert.ok(n <= 32, l.id + ' ' + d.id + ' ' + n); }));
+  console.log('ok  Erholung und „Heute mal anders“ mit sieben Vorbildern');
+}

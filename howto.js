@@ -264,5 +264,21 @@ const HOW = {
   pallof: 'Seitlich zum Kabel, Griff vor der Brust. Arme gerade nach vorn drücken, ohne dich mitdrehen zu lassen.',
   kabel_seitbeugen: 'Seitbeugen am unteren Kabel.',
   seitheben_hang: 'Im Hang die Knie seitlich zur Schulter ziehen.',
-  vakuum: 'Ausatmen und den Bauch so weit wie möglich einziehen, halten. Zählt in Sekunden.'
+  vakuum: 'Ausatmen und den Bauch so weit wie möglich einziehen, halten. Zählt in Sekunden.',
+  umsetzen_druecken: 'Die Langhantel in einem Zug vom Boden auf die Schultern bringen, dann über den Kopf drücken. Leicht anfangen, die Technik zählt.',
+  wadenheben_esel: 'Oberkörper nach vorn beugen und abstützen, das Gewicht liegt auf der Hüfte. Fersen tief ablassen, dann hoch auf die Zehen.',
+  wadenheben_hack: 'In den Hackenschmidt stellen, Fußballen auf die untere Kante. Knie fast gestreckt, Fersen tief ablassen und hochdrücken.',
+  wadenheben_sitz_kh: 'Im Sitzen eine Kurzhantel auf jedes Knie stellen, Fußballen auf eine Erhöhung. Fersen tief ablassen und hochdrücken.',
+  reverse_curls_sz: 'Die SZ-Stange von oben greifen und hochcurlen. Ellbogen bleiben am Körper, Handgelenke gerade.',
+  handgelenk_ruecken: 'Im Stehen die Langhantel hinter dem Po halten. Die Stange in die Finger rollen lassen, dann mit den Handgelenken hochziehen.',
+  unterarm_drehen: 'Unterarm auflegen, die Kurzhantel an einem Ende greifen. Langsam nach innen und nach außen drehen.',
+  scheiben_halten: 'Eine Hantelscheibe mit gestreckten Fingern seitlich festklemmen und halten. Zählt in Sekunden.',
+  kh_reverse_bank: 'Bäuchlings auf die Schrägbank legen. Die Kurzhanteln mit fast gestreckten Armen zur Seite heben, ohne Schwung.',
+  kabel_reverse_ein: 'Seitlich zum Kabel stellen, Griff auf Schulterhöhe. Den fast gestreckten Arm quer vor dem Körper nach hinten ziehen.',
+  seitheben_ma_ein: 'Mit einem Arm gegen das Polster drücken und zur Seite heben, bis der Ellbogen auf Schulterhöhe ist.',
+  hackenschmidt_rueck: 'Mit der Brust zum Polster in den Hackenschmidt stellen. Po nach hinten schieben, tief beugen und hochdrücken.',
+  rdl_mp: 'An der Multipresse die Hüfte nach hinten schieben, Knie leicht gebeugt. Stange nah an den Beinen führen, Rücken gerade.',
+  hip_thrust_mp: 'Schultern auf eine Bank, die Stange der Multipresse liegt gepolstert auf der Hüfte. Hüfte hochdrücken und oben kurz halten.',
+  safety_bar: 'Die Stange mit den Griffen vorn liegt gepolstert auf den Schultern. Aufrecht tief beugen und hochdrücken. Schont die Schultern.',
+  rudern_gesicht: 'Am Kabelruder das Seil greifen und mit hohen Ellbogen zum Gesicht ziehen. Leichtes Gewicht, hinten kurz halten.'
 };

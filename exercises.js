@@ -296,7 +296,23 @@ const LIB_RAW = {
   pallof: ['Pallof Press', 'ka', ['bauch_s'], ['bauch_o', 'bauch_u'], ['schulter_v'], 1],
   kabel_seitbeugen: ['Seitbeugen am Kabel', 'ka', ['bauch_s'], [], ['bauch_o', 'unterer'], 1],
   seitheben_hang: ['Seitliches Knieheben im Hang', 'kg', ['bauch_s'], ['bauch_u'], ['bauch_o', 'unterarm_i']],
-  vakuum: ['Bauch-Vakuum', 'kg', ['bauch_u'], [], ['bauch_o'], 0, 1]
+  vakuum: ['Bauch-Vakuum', 'kg', ['bauch_u'], [], ['bauch_o'], 0, 1],
+  umsetzen_druecken: ['Umsetzen und Drücken', 'lh', ['schulter_v', 'schulter_s'], ['trapez', 'trizeps_l', 'trizeps_s'], ['quads_m', 'po', 'unterer', 'bauch_o']],
+  wadenheben_esel: ['Wadenheben vorgebeugt (Esel)', 'ma', ['waden'], ['soleus'], []],
+  wadenheben_hack: ['Wadenheben am Hackenschmidt', 'ma', ['waden'], ['soleus'], []],
+  wadenheben_sitz_kh: ['Wadenheben im Sitzen mit Kurzhanteln', 'kh', ['soleus'], ['waden'], []],
+  reverse_curls_sz: ['Reverse Curls mit SZ-Stange', 'lh', ['unterarm_a', 'brachialis'], ['bizeps_l'], ['bizeps_k']],
+  handgelenk_ruecken: ['Handgelenkcurls hinter dem Rücken', 'lh', ['unterarm_i'], [], []],
+  unterarm_drehen: ['Unterarm drehen mit Kurzhantel', 'kh', ['unterarm_a', 'unterarm_i'], [], [], 1],
+  scheiben_halten: ['Hantelscheiben halten', 'lh', ['unterarm_i'], ['unterarm_a'], ['trapez'], 1, 1],
+  kh_reverse_bank: ['Reverse Fliegende auf der Schrägbank', 'kh', ['schulter_h'], ['rauten', 'trapez_m'], ['schulter_s', 'trapez_u']],
+  kabel_reverse_ein: ['Reverse Fliegende am Kabel einarmig', 'ka', ['schulter_h'], ['rauten', 'trapez_m'], ['schulter_s', 'rotatoren'], 1],
+  seitheben_ma_ein: ['Seitheben an der Maschine einarmig', 'ma', ['schulter_s'], [], ['schulter_v', 'trapez'], 1],
+  hackenschmidt_rueck: ['Hackenschmidt rückwärts', 'ma', ['po', 'quads_m'], ['beinbeuger', 'quads_a', 'quads_i'], ['unterer', 'adduktoren']],
+  rdl_mp: ['Rumänisches Kreuzheben an der Multipresse', 'ma', ['beinbeuger', 'po'], ['unterer'], ['trapez_m', 'unterarm_i']],
+  hip_thrust_mp: ['Hip Thrusts an der Multipresse', 'ma', ['po'], ['beinbeuger'], ['huefte', 'quads_m']],
+  safety_bar: ['Kniebeuge mit Safety-Bar', 'lh', ['quads_m', 'quads_a', 'quads_i', 'po'], ['adduktoren', 'unterer'], ['beinbeuger', 'bauch_o', 'trapez_m']],
+  rudern_gesicht: ['Kabelrudern zum Gesicht im Sitzen', 'ka', ['schulter_h', 'trapez_m'], ['rauten', 'rotatoren'], ['bizeps_l', 'brachialis']]
 };
 const LIB = {};
 for (const [id, [name, eq, prim, sec, ter, side, zeit]] of Object.entries(LIB_RAW)) LIB[id] = { id, name, eq, prim, sec, ter, perSide: side === 0 ? false : eq === 'kh' || !!side, inc: INC[eq], ...(zeit ? { zeit: true } : {}) };

@@ -16,6 +16,12 @@ const Coach = {
     const n = getEx(S, hist.i.ex).name, w = fmt(hist.t.min);
     if (hist.t.mode === 'back') return 'Du warst weg. Heute sauber wieder rein, ohne Rekordjagd.';
     if (typeof trDeload === 'function' && trDeload(S)) return 'Leichte Woche. Weniger Sätze, gleiches Gewicht. Danach bist du stärker.';
+    if (typeof goalsOpen === 'function') {
+      const q = goalsOpen(S).find((x) => x.g.by && d.items.some((i) => i.ex === x.g.ex)), gn = q && getEx(S, q.g.ex).name, gw = q && (q.g.w ? `${fmt(q.g.w)} kg` : `${q.g.r} Wiederholungen`);
+      if (q && q.s.st === 'bereit') return `${gn}: Die Kraft für ${gw} ist da. Heute ausgeruht probieren?`;
+      if (q && q.s.st === 'hinten') return S.settings.trainer ? `${gn}: Für ${gw} fehlt gerade Tempo. Heute mache ich dir einen Satz mehr.` : `${gn}: Für ${gw} fehlt gerade etwas Tempo. Heute zählt jeder Satz.`;
+      if (q && ['kurs', 'vorne'].includes(q.s.st) && daysBetween('2026-01-01', today()) % 2 === 0) return `${gn} ist heute dran. Du bist auf Kurs für ${gw}.`;
+    }
     if (hist.t.mode === 'reset') return `${getEx(S, hist.i.ex).name} steht still. Heute etwas leichter, dann baust du neu auf.`;
     const left = Math.max(0, st.goal - st.done), days = 7 - ((day(today()).getDay() + 6) % 7);
     if (left && left >= days && st.n) return `Noch ${left} Trainings, noch ${days} ${days === 1 ? 'Tag' : 'Tage'}. Die Flamme wartet nicht.`;

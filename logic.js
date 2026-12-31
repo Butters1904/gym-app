@@ -301,22 +301,38 @@ function rankFor(S, mus) {
 }
 // ---- Vergleiche: wie schwer ist das eigentlich? Ungefähre, gerundete Gewichte
 const OBJ = [
-  [17, 'ein Kasten Bier', 'einen Kasten Bier', 'Kästen Bier'], [30, 'ein Labrador', 'einen Labrador', 'Labradore'], [70, 'eine Waschmaschine', 'eine Waschmaschine', 'Waschmaschinen'], [150, 'ein Sumo-Ringer', 'einen Sumo-Ringer', 'Sumo-Ringer'], [180, 'ein Gorilla', 'einen Gorilla', 'Gorillas'], [230, 'ein Motorrad', 'ein Motorrad', 'Motorräder'], [300, 'ein Grizzlybär', 'einen Grizzlybären', 'Grizzlybären'],
-  [450, 'ein Eisbär', 'einen Eisbären', 'Eisbären'], [480, 'ein Konzertflügel', 'einen Konzertflügel', 'Konzertflügel'], [600, 'ein Pferd', 'ein Pferd', 'Pferde'],
-  [700, 'eine Milchkuh', 'eine Milchkuh', 'Milchkühe'], [900, 'ein Smart', 'einen Smart', 'Smarts'], [1300, 'ein VW Golf', 'einen VW Golf', 'VW Golf'],
-  [1500, 'ein Nilpferd', 'ein Nilpferd', 'Nilpferde'], [2300, 'ein Nashorn', 'ein Nashorn', 'Nashörner'], [2500, 'ein großer Geländewagen', 'einen großen Geländewagen', 'große Geländewagen'],
-  [4000, 'ein Asiatischer Elefant', 'einen Asiatischen Elefanten', 'Asiatische Elefanten'], [6000, 'ein Elefantenbulle', 'einen Elefantenbullen', 'Elefantenbullen'],
-  [8000, 'ein T-Rex', 'einen T-Rex', 'T-Rex'], [12000, 'ein Linienbus', 'einen Linienbus', 'Linienbusse'], [16000, 'ein Feuerwehrauto', 'ein Feuerwehrauto', 'Feuerwehrautos'], [40000, 'ein voll beladener Sattelzug', 'einen voll beladenen Sattelzug', 'voll beladene Sattelzüge'],
-  [42000, 'ein leerer Airbus A320', 'einen leeren Airbus A320', 'leere Airbus A320'], [45000, 'ein Pottwal', 'einen Pottwal', 'Pottwale'], [80000, 'ein ICE-Triebkopf', 'einen ICE-Triebkopf', 'ICE-Triebköpfe'],
-  [150000, 'ein Blauwal', 'einen Blauwal', 'Blauwale'], [180000, 'eine leere Boeing 747', 'eine leere Boeing 747', 'leere Boeing 747'],
-  [225000, 'die Freiheitsstatue', 'die Freiheitsstatue', 'Freiheitsstatuen'], [400000, 'ein voll beladener Jumbojet', 'einen voll beladenen Jumbojet', 'voll beladene Jumbojets'], [635000, 'die Christusstatue in Rio', 'die Christusstatue in Rio', 'Christusstatuen in Rio'], [2900000, 'eine Saturn-V-Rakete beim Start', 'eine Saturn-V-Rakete', 'Saturn-V-Raketen'], [7300000, 'der ganze Eiffelturm aus Stahl', 'den ganzen Eiffelturm', 'Eiffeltürme']
+  [9, 'ein Dackel', 'einen Dackel', 'Dackel'], [15, 'ein Fahrrad', 'ein Fahrrad', 'Fahrräder'], [17, 'ein Kasten Bier', 'einen Kasten Bier', 'Kästen Bier'], [20, 'ein Autorad', 'ein Autorad', 'Autoräder'],
+  [25, 'ein Sack Zement', 'einen Sack Zement', 'Säcke Zement'], [30, 'ein Labrador', 'einen Labrador', 'Labradore'], [35, 'ein Deutscher Schäferhund', 'einen Deutschen Schäferhund', 'Deutsche Schäferhunde'], [40, 'ein voller Dönerspieß', 'einen vollen Dönerspieß', 'volle Dönerspieße'],
+  [45, 'ein Wolf', 'einen Wolf', 'Wölfe'], [63, 'ein volles 50-Liter-Bierfass', 'ein volles 50-Liter-Bierfass', 'volle 50-Liter-Bierfässer'], [65, 'ein Kühlschrank', 'einen Kühlschrank', 'Kühlschränke'], [70, 'eine Waschmaschine', 'eine Waschmaschine', 'Waschmaschinen'],
+  [80, 'ein Strandkorb', 'einen Strandkorb', 'Strandkörbe'], [85, 'ein Riesenkänguru', 'ein Riesenkänguru', 'Riesenkängurus'], [90, 'ein Sofa', 'ein Sofa', 'Sofas'], [100, 'ein Pandabär', 'einen Pandabären', 'Pandabären'],
+  [110, 'eine Vespa', 'eine Vespa', 'Vespas'], [130, 'ein Wildschwein', 'ein Wildschwein', 'Wildschweine'], [150, 'ein Sumo-Ringer', 'einen Sumo-Ringer', 'Sumo-Ringer'], [160, 'ein Rothirsch', 'einen Rothirsch', 'Rothirsche'],
+  [180, 'ein Gorilla', 'einen Gorilla', 'Gorillas'], [190, 'ein Löwe', 'einen Löwen', 'Löwen'], [200, 'ein Delfin', 'einen Delfin', 'Delfine'], [210, 'ein Rasentraktor', 'einen Rasentraktor', 'Rasentraktoren'],
+  [220, 'ein Tiger', 'einen Tiger', 'Tiger'], [230, 'ein Motorrad', 'ein Motorrad', 'Motorräder'], [240, 'eine volle Badewanne', 'eine volle Badewanne', 'volle Badewannen'], [250, 'ein Klavier', 'ein Klavier', 'Klaviere'],
+  [280, 'ein Getränkeautomat', 'einen Getränkeautomaten', 'Getränkeautomaten'], [300, 'ein Grizzlybär', 'einen Grizzlybären', 'Grizzlybären'], [320, 'ein Rundballen Heu', 'einen Rundballen Heu', 'Rundballen Heu'], [340, 'eine Harley', 'eine Harley', 'Harleys'],
+  [350, 'ein Zebra', 'ein Zebra', 'Zebras'], [450, 'ein Eisbär', 'einen Eisbären', 'Eisbären'], [480, 'ein Konzertflügel', 'einen Konzertflügel', 'Konzertflügel'], [500, 'ein Elch', 'einen Elch', 'Elche'],
+  [520, 'ein Salzwasserkrokodil', 'ein Salzwasserkrokodil', 'Salzwasserkrokodile'], [550, 'ein Kamel', 'ein Kamel', 'Kamele'], [600, 'ein Pferd', 'ein Pferd', 'Pferde'], [620, 'ein Trabi', 'einen Trabi', 'Trabis'],
+  [700, 'eine Milchkuh', 'eine Milchkuh', 'Milchkühe'], [750, 'ein Geldautomat', 'einen Geldautomaten', 'Geldautomaten'], [770, 'ein Formel-1-Auto', 'ein Formel-1-Auto', 'Formel-1-Autos'], [800, 'ein VW Käfer', 'einen VW Käfer', 'VW Käfer'],
+  [850, 'ein Kaltblutpferd', 'ein Kaltblutpferd', 'Kaltblutpferde'], [880, 'ein Bison', 'einen Bison', 'Bisons'], [900, 'ein Smart', 'einen Smart', 'Smarts'], [1000, 'ein Weißer Hai', 'einen Weißen Hai', 'Weiße Haie'],
+  [1050, 'eine Giraffe', 'eine Giraffe', 'Giraffen'], [1100, 'ein alter VW Bulli', 'einen alten VW Bulli', 'alte VW Bullis'], [1150, 'ein Walross', 'ein Walross', 'Walrosse'], [1200, 'ein Wohnwagen', 'einen Wohnwagen', 'Wohnwagen'],
+  [1300, 'ein VW Golf', 'einen VW Golf', 'VW Golf'], [1500, 'ein Nilpferd', 'ein Nilpferd', 'Nilpferde'], [1550, 'ein Porsche 911', 'einen Porsche 911', 'Porsche 911'], [1800, 'ein Taxi', 'ein Taxi', 'Taxis'],
+  [2000, 'ein voller Whirlpool', 'einen vollen Whirlpool', 'volle Whirlpools'], [2100, 'ein Elektro-SUV', 'einen Elektro-SUV', 'Elektro-SUVs'], [2300, 'ein Nashorn', 'ein Nashorn', 'Nashörner'], [2500, 'ein großer Geländewagen', 'einen großen Geländewagen', 'große Geländewagen'],
+  [3000, 'ein Hinkelstein', 'einen Hinkelstein', 'Hinkelsteine'], [3500, 'ein Transporter', 'einen Transporter', 'Transporter'], [4000, 'ein Asiatischer Elefant', 'einen Asiatischen Elefanten', 'Asiatische Elefanten'], [5000, 'ein Orca', 'einen Orca', 'Orcas'],
+  [5300, 'ein Rettungswagen', 'einen Rettungswagen', 'Rettungswagen'], [6000, 'ein Elefantenbulle', 'einen Elefantenbullen', 'Elefantenbullen'], [7000, 'ein großer Traktor', 'einen großen Traktor', 'große Traktoren'], [8000, 'ein T-Rex', 'einen T-Rex', 'T-Rex'],
+  [9000, 'ein Triceratops', 'einen Triceratops', 'Triceratops'], [12000, 'ein Linienbus', 'einen Linienbus', 'Linienbusse'], [13700, 'die Glocke Big Ben', 'die Glocke Big Ben', 'Glocken wie Big Ben'], [14000, 'ein Reisebus', 'einen Reisebus', 'Reisebusse'],
+  [15000, 'ein Müllwagen', 'einen Müllwagen', 'Müllwagen'], [16000, 'ein Feuerwehrauto', 'ein Feuerwehrauto', 'Feuerwehrautos'], [19000, 'ein Walhai', 'einen Walhai', 'Walhaie'], [21000, 'ein Bagger', 'einen Bagger', 'Bagger'],
+  [24000, 'die Petersglocke im Kölner Dom', 'die Petersglocke im Kölner Dom', 'Petersglocken aus dem Kölner Dom'], [30000, 'ein Buckelwal', 'einen Buckelwal', 'Buckelwale'], [35000, 'ein Brachiosaurus', 'einen Brachiosaurus', 'Brachiosaurier'], [38000, 'eine Straßenbahn', 'eine Straßenbahn', 'Straßenbahnen'],
+  [40000, 'ein voll beladener Sattelzug', 'einen voll beladenen Sattelzug', 'voll beladene Sattelzüge'], [42000, 'ein leerer Airbus A320', 'einen leeren Airbus A320', 'leere Airbus A320'], [45000, 'ein Pottwal', 'einen Pottwal', 'Pottwale'], [60000, 'ein Finnwal', 'einen Finnwal', 'Finnwale'],
+  [78000, 'ein Space Shuttle', 'ein Space Shuttle', 'Space Shuttles'], [80000, 'ein ICE-Triebkopf', 'einen ICE-Triebkopf', 'ICE-Triebköpfe'], [110000, 'eine große Dampflok', 'eine große Dampflok', 'große Dampfloks'], [150000, 'ein Blauwal', 'einen Blauwal', 'Blauwale'],
+  [180000, 'eine leere Boeing 747', 'eine leere Boeing 747', 'leere Boeing 747'], [225000, 'die Freiheitsstatue', 'die Freiheitsstatue', 'Freiheitsstatuen'], [277000, 'ein leerer Airbus A380', 'einen leeren Airbus A380', 'leere Airbus A380'], [400000, 'ein voll beladener Jumbojet', 'einen voll beladenen Jumbojet', 'voll beladene Jumbojets'],
+  [420000, 'die Raumstation ISS', 'die Raumstation ISS', 'Raumstationen wie die ISS'], [635000, 'die Christusstatue in Rio', 'die Christusstatue in Rio', 'Christusstatuen in Rio'], [2900000, 'eine Saturn-V-Rakete beim Start', 'eine Saturn-V-Rakete', 'Saturn-V-Raketen'], [7300000, 'der ganze Eiffelturm aus Stahl', 'den ganzen Eiffelturm', 'Eiffeltürme']
 ];
 const nice = (n) => (n < 10 ? Math.round(n * 2) / 2 : Math.round(n)).toLocaleString('de-DE');
 // Ein Vergleich für ein Gewicht, mit wechselnden Sätzen. seed sorgt dafür, dass nicht immer derselbe kommt.
 function compare(kgv, seed = 0) {
   if (!kgv || kgv < 17) return '';
   let c = OBJ.filter(([w]) => kgv / w >= 1 && kgv / w <= 12); if (!c.length) c = OBJ.filter(([w]) => kgv / w >= 1).slice(-1); if (!c.length) return '';
-  const [w, nom, acc, many] = c[Math.abs(Math.round(seed)) % c.length], n = kgv / w;
+  // Mit einer Schrittweite, die keinen gemeinsamen Teiler mit der Anzahl hat, kommt jeder Vergleich einmal dran, bevor sich etwas wiederholt
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a), step = [7, 11, 13, 1].find((q) => gcd(q, c.length) === 1), [w, nom, acc, many] = c[(Math.abs(Math.round(seed)) * step) % c.length], n = kgv / w;
   if (n < 1.25) return `So schwer wie ${nom}.`;
   return [`Das sind ${nice(n)} ${many}.`, `Du hast ${nice(n)}-mal ${acc} gestemmt.`, `So viel wiegen ${nice(n)} ${many}.`][Math.abs(Math.round(seed / 3)) % 3];
 }
