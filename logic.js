@@ -15,9 +15,10 @@ const today = () => iso(NOW());
 function emptyState() {
   return {
     schema: SCHEMA, onboarded: false,
-    profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false, warmHint: true, los: false, drop: false, trainer: false },
+    profile: { name: '' }, settings: { timer: false, timerSec: 120, reserve: false, warmHint: true, los: false, drop: false, trainer: false, essen: true },
     custom: {}, meta: {}, plans: [], planId: null, goalLog: [],
     fav: {}, sessions: [], active: null, pauses: [], weights: [], goals: [], seen: {}, nextDayId: null, lastBackup: null, firstUse: today(),
+    food: { log: [], items: {}, meals: [], supps: [], water: {}, hide: {} }, // Essen, Trinken, Supplements, siehe essen.js
     recovery: [] // Platz für Whoop: { date, score, quelle }
   };
 }
@@ -28,6 +29,7 @@ function normalize(raw) {
   const arr = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
   s.profile = { ...emptyState().profile, ...obj(s.profile) };
   s.settings = { ...emptyState().settings, ...obj(s.settings) };
+  if (typeof foodNorm === 'function') s.food = foodNorm(s.food);
   s.custom = obj(s.custom); s.meta = obj(s.meta); s.seen = obj(s.seen); s.fav = obj(s.fav);
   for (const k of ['plans', 'goalLog', 'sessions', 'pauses', 'weights', 'goals', 'recovery']) s[k] = arr(s[k]);
   const mus = (l) => newMuscles(l, raw?.schema || 1);

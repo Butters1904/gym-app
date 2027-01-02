@@ -8,6 +8,53 @@
 // - test.js verlangt bei jeder Version x.y.0 mindestens einen neuen Schritt oder den Vermerk 'ohne Einführung' in CHANGES.
 const tour = { on: false, steps: [], i: 0, miss: [] };
 
+// Ein paar Lebensmittel für die Beispieldaten, aus lebensmittel.js kopiert
+const DEMO_T=`C133000;Hafer Flocken;348,13.2,6.65,1.34,53.3,.74,11,.00495,10.1,0,0,.112,0,0,0,0,.8,2.1,.562,.028,4.17,1.09,98,20,92.8,0,0,382,44,121,325,4.44,3.64,.791,410,4930,.3,.61,1.13,.5,.24,.39,.78,.57,.53,.19,.81
+M113200;H-Milch fettarm, 1,5 % Fett, ultrahocherhitzt;44,3.16,1.45,1.01,4.21,4.21,0,.0928,86.3,0,0,.00521,0,0,16,0,.047,.8,0,.11,1.18,.711,44,4.88,3.2,.764,1,161,116,11.1,95.5,.017,.32,8.3,5.9,2.3,.1,.18,.34,.29,.09,0,.17,.17,.15,.048,.22
+F503100;Banane roh;79,1.32,.4,.0729,15.9,13.9,2,.0013,74.4,.15,0,.0516,0,.00235,4,0,.665,.3,.134,.04,1,.35,255,2.5,14,0,11,334,6,28,22,.4,.18,3,104,460,.077,.038,.085,.057,.009,.002,.034,.021,.038,.018,.057
+V416182;Hähnchen Brustfilet, gebraten ohne Fett (Pfanne);137,30.8,1.59,.36,0,0,0,.147,66.9,0,0,.0311,.00321,.00361,3.3,.15,.59,5,.152,.137,26.9,2.81,287,2.7,5.5,.09,2.7,522,6.1,34.1,271,.795,.842,,30.2,14.1,1.05,1.46,2.4,2.74,.877,.394,1.23,1.25,2.57,.377,1.54
+C352032;Reis poliert, gekocht;117,3.3,.35,.04,24.8,.1,.61,.0244,67.5,0,0,.004,0,0,0,0,.018,0,.029,.001,.803,.16,12,1,21,0,0,31.6,24,13.7,40.2,.141,.92,4.08,94.7,253,.055,.109,.213,.093,.055,.035,.126,.084,.09,.029,.158
+G312132;Broccoli gekocht;33,3.3,.5,.0981,2.5,1.6,2.73,.015,92.2,0,.3,.146,0,0,25,0,2,154,.04,.06,1.02,.28,74.5,3.5,41,0,90,212,35,14,65,.6,.4,2,32,208,.052,.107,.132,.124,.041,,.099,,.099,.031,.14
+B101000;Vollkornbrot;210,7.16,1.01,.12,38,.817,10,1.2,42,0,0,.0416,0,0,0,0,.433,.798,.223,.086,3.3,.31,168,4,34.8,0,0,278,25.2,57,181,1.84,1.6,0,200,1490,.158,.234,.447,.229,.112,.149,.313,.178,.216,.084,.301
+M711100;Körniger Frischkäse < 10 % Fett i. Tr.;73,11.8,1.2,.771,3,3,0,.5,82.7,0,0,.01,,,11,0,0,16.1,.03,.23,3.4,.41,40,4.5,26,.7,4.21,120,100,10,170,.07,.5,14,26,4,.3,.6,1.1,.9,.3,0,.6,.6,.4,.2,.8
+G543100;Gemüsepaprika rot, roh;36,1.02,.2,.0323,6.19,6.19,2.2,.00312,92.1,0,0,.0244,0,0,233,0,3.88,4.8,.07,.06,.733,.27,338,3.3,54,0,160,211,8,14.1,22.9,.377,.187,3,58,117,.022,.036,.058,.049,.013,.021,.034,.023,.041,.014,.046
+M710100;Skyr, Frischkäse < 10 % Fett i. Tr.;64,10.3,.84,.47,3.19,3.14,.18,.0832,83.8,0,0,0,0,0,1.5,0,.024,1.55,.04,.27,2.6,.36,54,2.45,12.5,0,0,142,128,11.3,152,.041,.46,20.4,13,3.3,.324,.616,1.28,.982,.296,.082,.612,.602,.528,.156,.749
+N331000;Colagetränk koffeinhaltig, mit Süßungsmitteln;0,0,0,0,0,0,0,.002,101,.002,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,17,.001,.001,0,1,2,0,0,0,0,0,0,0,0,0,0,0
+E111132;Hühnerei gekocht;144,14.1,9.6,2.6,.34,.34,0,.375,75.4,0,0,.14,0,.065,254,2.3,1.56,8,.08,.47,3.45,1.08,67.7,15.6,87,2,0,141,55,14,210,1.97,1.32,52,59,40,.3,.774,1.13,.847,.436,.316,.758,.53,.619,.202,.954
+Q120000;Olivenöl;899,0,99.9,12,0,0,0,.00372,.106,0,0,.7,0,0,19,0,20.2,58,0,0,0,0,0,,0,0,0,1.31,.232,.81,2.5,.132,.0447,.133,4.62,1.39,0,0,0,0,0,0,0,0,0,0,0
+H210100;Mandel süß;544,22.3,46.6,4.01,3.87,3.63,10,.00518,5.3,0,0,.04,0,0,10,0,23.9,0,.22,1.22,5.89,.58,24,70,45,0,1,676,84.9,218,555,3.11,3.16,1.08,902,1810,.52,.88,1.46,.58,.27,.38,1.16,.62,.61,.17,1.14
+S539900;Vollmilchschokolade;555,6.34,35.1,21.1,52,51.4,2.52,.185,.92,0,0,.12,.03,0,14.8,1.91,.386,7.49,.092,.382,1.89,.75,0,8.9,13.5,.79,1,411,196,53.1,200,2.79,1.06,25.5,296,322,.164,.296,.544,.422,.101,.0278,.28,.18,.308,.0932,.385
+X740433;Eierteigwaren mit Bologneser Sauce;164,8.3,8,2.5,13.9,1.6,1.2,.522,65,0,0,.28,0,0,85,.16,1.2,7,.05,.08,3.4,.17,80,1,9,1,5,198,77,19,102,1,1.43,5,120,160,.285,.41,.69,.61,.173,.121,.39,.31,.35,.088,.45
+F603600;Orangensaft;41,.75,0,0,8.5,8.5,.31,.005,88.9,.021,,0,0,0,3,0,.08,.06,.068,.008,.437,.17,27.5,.7,19,0,39.9,137,20,10,16,.1,.03,1,24,20,.0033,.0066,.012,.0088,.0033,.0044,.0077,.0033,.0077,.0022,.0099
+N330000;Colagetränk koffeinhaltig;41,0,0,0,10.3,10.3,0,.002,90.3,.002,0,0,0,0,0,0,,0,0,0,0,0,0,0,0,0,0,1,1,0,15,.001,.001,0,0,2,,,,,,,,,,,
+T410082;Lachs gebraten ohne Fett (Pfanne);208,23.6,12.6,2.7,0,0,0,.0848,64,0,0,2.91,.784,1.25,0,4,2.1,.7,.14,.338,14.1,1,550,4,53.6,4.4,0,421,14,26.2,261,.255,.4,6,49,50,.606,1.09,1.83,2.14,.712,.273,.95,.784,1.08,.309,1.27`, DEMO_H=`C133000|Haferflocken|hafer porridge|Portion 50;große Portion 100;EL 10
+M113200|Milch, 1,5 %|fettarme milch|Glas 200;Schuss 30
+F503100|Banane|obst|Stück 120
+V416182|Hähnchenbrust, gebraten|hühnchen huhn geflügel chicken filet|Portion 150;Filet 180
+C352032|Reis, gekocht|weißer reis basmati|Portion 180;Tasse 150
+G312132|Brokkoli, gekocht|broccoli|Portion 150
+B101000|Vollkornbrot|brot|Scheibe 50
+M711100|Körniger Frischkäse, mager|hüttenkäse cottage cheese|Becher 200
+G543100|Paprika, rot|gemüsepaprika|Stück 150
+M710100|Skyr, natur|isländisch joghurt quark|Becher 150;halber großer Becher 200;großer Becher 400
+N331000|Cola ohne Zucker|cola zero light coca pepsi|Glas 250;Dose 330;Flasche 500
+E111132|Ei, gekocht|eier hühnerei|Stück 55
+Q120000|Olivenöl|öl|EL 10;TL 4
+H210100|Mandeln|nüsse nuss|Handvoll 30
+S539900|Milchschokolade|schokolade|Riegel 17;halbe Tafel 50;Tafel 100
+X740433|Nudeln mit Bolognese|spaghetti pasta hack|Portion 400
+F603600|Orangensaft|saft|Glas 200
+N330000|Cola|coca pepsi|Glas 250;Dose 330;Flasche 500
+T410082|Lachs, gebraten|fisch lachsfilet|Filet 130`;
+const DEMO_K='ENERCC PROT625 FAT FASAT CHO SUGAR FIBT NACL WATER ALC POLYL FAPUN3 F20:5CN3 F22:6CN3 VITAA VITD VITE VITK THIA RIBF NIAEQ PANTAC VITB6 BIOT FOL VITB12 VITC K CA MG P FE ZN ID CU MN HIS ILE LEU LYS MET CYSTE PHE TYR THR TRP VAL';
+function tourFood(d) {
+  const db = foodDb(DEMO_K, DEMO_T, DEMO_H), day1 = [['f', 'C133000', 80], ['f', 'M113200', 250], ['f', 'F503100', 120], ['f', 'F603600', 200], ['m', 'V416182', 150], ['m', 'C352032', 220], ['m', 'G312132', 150], ['m', 'Q120000', 15], ['s', 'M710100', 200], ['s', 'N331000', 330], ['s', 'H210100', 40], ['s', 'S539900', 40], ['s', 'N330000', 330], ['a', 'B101000', 100], ['a', 'M711100', 200], ['a', 'G543100', 150], ['a', 'E111132', 110], ['a', 'X740433', 400], ['a', 'T410082', 130]];
+  day1.forEach(([, id], i) => { const f = db.get(id); d.food.items[id] = { ...f, ...(id === 'N331000' ? { sw: ['951', '950'] } : {}), u: 20 - i, l: today() }; });
+  for (let n = 34; n >= 0; n--) { const dt = addDays(today(), -n); day1.forEach(([m, f, g], i) => { if (n === 0 && m !== 'f' && m !== 'm') return; if (n && (i * 3 + n) % 7 === 3) return; if ((id => id === 'T410082' ? n % 4 : id === 'X740433' ? n % 2 : id === 'N330000' ? n % 3 : 0)(f)) return; d.food.log.push({ id: `tf${n}_${i}`, d: dt, t: 0, m, f, g: Math.round(g * (0.95 + ((i * 3 + n * 5) % 7) / 20)) }); }); d.food.water[dt] = n ? 1250 + (n % 3) * 250 : 750; }
+  d.food.supps = [{ id: 'tv', art: 'vitd', n: 'Vitamin D', v: { VITD: 20 }, re: 'tag' }, { id: 'tk', art: 'krea', n: 'Kreatin', v: { KREA: 5 }, re: 'tag' }];
+  for (let n = 20; n >= 0; n--) { d.food.log.push({ id: 'sv' + n, d: addDays(today(), -n), t: 0, s: 'tv', q: 1 }); if (n) d.food.log.push({ id: 'sk' + n, d: addDays(today(), -n), t: 0, s: 'tk', q: 1 }); }
+  Object.assign(d.profile, { cm: 180, akt: 0, ziel: 'auf' });
+}
 // Beispieldaten: sechs Wochen Training mit einem einfachen Plan
 function tourDemo() {
   const R = tour.real?.S, d = emptyState(), sets = { bankdruecken: [50, 8], brustpresse: [45, 10], seitheben: [8, 12], trizeps_kabel: [20, 12], latzug: [45, 10], kabelrudern: [45, 10], butterfly_reverse: [25, 12], sz_curls: [20, 10], beinpresse: [90, 10], beinstrecker: [35, 12], beinbeuger: [30, 12], wadenheben: [50, 12] };
@@ -19,11 +66,11 @@ function tourDemo() {
   for (let n = 0; n < 18; n++) { const date = addDays(from, Math.floor(n / 3) * 7 + [0, 2, 4][n % 3]), g = days[n % 3], w = Math.floor(n / 3), at = +day(date) + 6 * 36e5; if (date >= today()) break;
     d.sessions.push({ id: 'ts' + n, date, start: at, end: at + 62 * 6e4, minutes: 62, dayId: g.id, name: g.name, cardio: [], entries: g.items.map((i) => ({ ex: i.ex, n: 3, reps: i.reps, sets: [0, 1, 2].map((k) => ({ w: sets[i.ex][0] + w * (getEx(d, i.ex).inc || 2.5) * (i.ex === 'seitheben' ? 0.5 : 1), r: i.reps, warm: false, done: true, t: at + k * 15e4 })) })) }); }
   d.statSeen = new Proxy({}, { get: (o, k) => (k === 'toJSON' ? undefined : true) }); d.look = { frame: 'schlicht', badges: [], seen: FRAMES.map(([id]) => id) };
-  syncGoal(d); return d;
+  tourFood(d); syncGoal(d); return d;
 }
 // Szenen: jede baut den nötigen Stand frisch auf, damit auch „Zurück“ und einzelne Kapitel klappen
 const TS = {
-  heute() { rest = null; ask = null; drawRest(); S = tourDemo(); ui.sheet = null; drawSheet(); Object.assign(ui, { tab: 'heute', stack: [], week: '', openGroup: 0, edit: null, alt: null, altN: 0, curE: null, dkMin: false, halt: null, dayId: null, period: { kind: 'week', off: -1 }, scroll: {} }); render(false); },
+  heute() { rest = null; ask = null; drawRest(); S = tourDemo(); ui.sheet = null; drawSheet(); Object.assign(ui, { tab: 'heute', stack: [], week: '', openGroup: 0, edit: null, alt: null, altN: 0, curE: null, dkMin: false, halt: null, dayId: null, period: { kind: 'week', off: -1 }, scroll: {}, ed: null, ez: '1' }); render(false); },
   training() { TS.heute(); A.begin({}); },
   uebung() { TS.training(); A.open({ g: 0 }); },
   satz() { TS.uebung(); A.check({ e: 0, j: 0 }); },
@@ -34,6 +81,10 @@ const TS = {
   eintrag() { TS.plan(); openSheet('item', { k: 0 }); },
   suche() { TS.plan(); push({ v: 'picker', for: 'plan' }); },
   muskel() { TS.suche(); A.musMode({}); },
+  essen() { TS.heute(); ui.tab = 'essen'; render(false); },
+  esuche() { TS.essen(); A.eAdd({}); },
+  emenge() { TS.esuche(); openFood(fItem(S, 'C133000')); },
+  esuppst() { TS.essen(); push({ v: 'esuppst', id: 'tk' }); },
   statistik() { TS.heute(); ui.tab = 'verlauf'; render(false); },
   trophaeen() { TS.heute(); ui.tab = 'trophaeen'; render(false); },
   profil() { TS.heute(); push({ v: 'profil' }); }
@@ -70,6 +121,19 @@ const TOUR = [
     { at: 'muskel', el: tq('#results .li[data-a="pick"]'), vor: () => { const v = cur(); if (!v.mus?.length) { v.mm = true; v.mus = ['brust']; render(); } }, tap: true, t: 'Die besten Übungen stehen oben. Antippen, und sie ist im Plan. Das Fragezeichen erklärt sie dir.' },
     { at: 'suche', el: tq('[data-v="eigene"]'), t: 'Fehlt eine? Leg sie selbst an, gern mit Foto vom Gerät.' },
     { at: 'plan', f: true, el: () => [document.querySelector('.gli[data-v="ziel"], .gli[data-v="zielinfo"]'), document.querySelector('.gli[data-v="trainerinfo"]')], neu: '1.15.0', t: 'Hier setzt du dir ein Ziel mit Datum. Und wenn du mich einschaltest, passe ich Gewicht und Sätze laufend für dich an.' }
+  ] },
+  { id: 'essen', name: 'Essen und Trinken', kurz: 'Kalorien, Eiweiß, Nährstoffe', steps: [
+    { at: 'heute', el: tq('.tabs [data-v="essen"]'), tap: true, neu: '1.17.0', nt: 'Neu in der Leiste unten: Essen. Hier trägst du ein, was du isst und trinkst.', t: 'Muskeln brauchen auch Futter. Tipp unten auf Essen.' },
+    { at: 'essen', el: tq('.eh'), neu: '1.17.0', t: 'Der Ring zeigt deine Kalorien, daneben stehen Eiweiß, Kohlenhydrate und Fett. Für Muskeln zählt vor allem das Eiweiß.' },
+    { at: 'essen', el: tq('.dockbar .row'), tap: '[data-a="eAdd"]', neu: '1.17.0', nt: 'Hier trägst du etwas ein. Der Knopf daneben scannt Strichcodes.', t: 'Hier trägst du etwas ein. Der Knopf daneben scannt Strichcodes. Tipp auf „Eintragen“.' },
+    { at: 'esuche', el: () => document.querySelector('[data-i="eq"]')?.closest('.row'), neu: '1.17.0', t: 'Such dein Essen, über 7.000 Lebensmittel sind drin. Markenprodukte findest du im Supermarkt-Verzeichnis oder mit dem Scanner.' },
+    { at: 'esuche', el: tq('#eres .li'), tap: true, t: 'Was du öfter isst, steht gleich hier. Tipp es an.' },
+    { at: 'emenge', el: tq('.sheet > div'), t: 'Menge einstellen, eintragen, fertig. Unter „Alle Nährwerte“ siehst du jede Kleinigkeit.' },
+    { at: 'essen', f: true, el: () => document.querySelector('.ewat')?.closest('.tc'), neu: '1.17.0', t: 'Trinken geht mit einem Tippen. Dein Ziel richtet sich nach deinem Gewicht und steigt, wenn du trainiert hast.' },
+    { at: 'essen', el: () => document.querySelector('.esup')?.closest('.tc'), neu: '1.17.0', t: 'Kreatin, Vitamin D und Co. hakst du hier ab. Anlegen kannst du sie weiter unten unter „Supplements“.' },
+    { at: 'esuppst', f: true, el: () => document.querySelector('.ecal')?.closest('.tc'), neu: '1.17.0', t: 'Zu jedem gibt es eine Statistik: wie regelmäßig du es nimmst. Vergessene Tage trägst du mit einem Tippen nach.' },
+    { at: 'essen', f: true, el: () => ['enaehr', 'eamino', 'esuess'].map((v) => document.querySelector(`.glist [data-v="${v}"]`)), neu: '1.17.0', t: 'Hier siehst du, was drinsteckt: Vitamine, Aminosäuren, Zucker und sogar, welche Süßstoffe du hattest.' },
+    { at: 'essen', el: tq('.glist [data-v="ebedarf"]'), neu: '1.17.0', t: 'Und hier rechne ich aus, was du brauchst, zum Aufbauen oder Abnehmen. Willst du das alles nicht, schalt es im Profil aus.' }
   ] },
   { id: 'statistik', name: 'Statistik und Trophäen', kurz: 'Fortschritt, Vergleich, Level', steps: [
     { at: 'heute', el: tq('.tabs [data-v="verlauf"]'), tap: true, t: 'Jetzt zum schönen Teil. Tipp auf Statistik.' },

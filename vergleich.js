@@ -188,11 +188,11 @@ const goalsOpen = (S) => S.goals.filter((g) => (LIB[g.ex] || S.custom[g.ex])).ma
 // ---- Erholung, geschätzt nach Zeit und Sätzen. Nur eine Anzeige.
 // Je mehr Sätze ein Muskel bekommen hat, desto länger braucht er: 2 Sätze etwa 36 Stunden, 8 und mehr 72 (Studien: 48 bis 72 Stunden nach hartem Training).
 function recoveryMap(S, at = +NOW()) {
-  const out = {};
+  const out = {}, eat = typeof foodRecover === 'function' ? foodRecover(S, iso(new Date(at))).f : 1; // zu wenig Essen bremst ein wenig
   S.sessions.filter((x) => x.date >= addDays(iso(new Date(at)), -5) && isStrength(x)).forEach((x) => {
     const end = x.end || (x.start || +day(x.date)) + (x.minutes || 60) * 6e4, h = (at - end) / 36e5;
     const m = muscleSets(S, [x], false);
-    Object.entries(m).forEach(([k, n]) => { if (n < 1) return; const need = Math.min(72, 24 + n * 6), f = Math.max(0, 1 - Math.max(0, h) / need); if (f > 0 && f > (out[k]?.f || 0)) out[k] = { f, ready: end + need * 36e5, n }; });
+    Object.entries(m).forEach(([k, n]) => { if (n < 1) return; const need = Math.min(72, 24 + n * 6) * eat, f = Math.max(0, 1 - Math.max(0, h) / need); if (f > 0 && f > (out[k]?.f || 0)) out[k] = { f, ready: end + need * 36e5, n }; });
   });
   return out;
 }
