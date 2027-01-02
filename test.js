@@ -179,3 +179,14 @@ console.log(`${n} Prüfungen bestanden`);
   X.LEGENDS.forEach((l) => S.plans[0].days.forEach((d) => { const q = X.legendDay(S, l.id, d), ids = q.day.items.map((i) => i.ex); assert.equal(new Set(ids).size, ids.length, l.id + d.id); assert.ok(ids.length >= Math.min(4, d.items.filter((i) => !i.opt).length), l.id + ' ' + d.id + ' ' + ids); assert.equal(q.day.id, d.id); assert.ok(q.day.items.some((i) => !i.own), l.id + ' ' + d.id); const n = q.day.items.reduce((s, i) => s + i.sets, 0); assert.ok(n <= 32, l.id + ' ' + d.id + ' ' + n); }));
   console.log('ok  Erholung und „Heute mal anders“ mit sieben Vorbildern');
 }
+
+// ---- Einführung: Wer etwas Großes ändert, muss sie anpassen
+{
+  const T = new Function('window', 'VERSION', src + '\n' + fs.readFileSync(__dirname + '/tour.js', 'utf8') + '\nreturn {TOUR,TS,tourNeu,tourVer};')({ addEventListener() {} }, '0');
+  const app = fs.readFileSync(__dirname + '/app.js', 'utf8'), ver = app.match(/VERSION = '([^']+)'/)[1], newest = app.slice(app.indexOf('const CHANGES = [')).split('\n')[1];
+  T.TOUR.forEach((c) => { assert.ok(c.id && c.name && c.kurz); c.steps.forEach((s) => { assert.ok(T.TS[s.at], 'Szene fehlt: ' + s.at); assert.ok(s.t.length <= 190, 'Zu lang: ' + s.t); assert.equal(typeof s.el, 'function'); }); });
+  assert.ok(newest.includes(`'${ver}'`), 'Neueste Änderung und VERSION passen nicht zusammen');
+  if (ver.endsWith('.0')) assert.ok(T.TOUR.some((c) => c.steps.some((s) => s.neu === ver)) || /ohne Einführung/.test(newest), `Version ${ver}: Einführung in tour.js anpassen (neu: '${ver}') oder in CHANGES 'ohne Einführung' vermerken`);
+  assert.equal(T.tourNeu(ver).length, 0); assert.ok(T.tourNeu('1.14.9').length >= 5); assert.ok(T.tourVer('1.16.0') > T.tourVer('1.9.9'));
+  console.log(`ok  Einführung: ${T.TOUR.reduce((a, c) => a + c.steps.length, 0)} Schritte in ${T.TOUR.length} Kapiteln, passt zur Version ${ver}`);
+}

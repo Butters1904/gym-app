@@ -16,3 +16,9 @@ In `sw.js` und `app.js` dieselbe neue `VERSION` eintragen, Dateien hochladen, fe
 `logic.js` beschreibt das Format (`emptyState`, `normalize`). Neue Felder dort ergänzen, nie alte löschen. Für Whoop sind `recovery` und `session.whoop` vorgesehen.
 
 Prüfen: `node test.js`
+
+## Einführung (tour.js)
+Der Trainer führt neue Leute durch die echte App mit Beispieldaten. Sie gehört zu jedem Update dazu:
+- Ändert sich ein Knopf, eine Seite oder ein Text, den die Einführung zeigt, dort mit anpassen.
+- Bei großen Änderungen (neue Funktion, neues Layout, etwas liegt woanders) bekommt der Schritt `neu: 'x.y.0'` und bei Bedarf `nt` mit „Das findest du jetzt hier“. Nach dem Update bietet die App genau diese Schritte an. Neue Leute sehen immer die ganze Einführung.
+- `node test.js` schlägt fehl, wenn eine Version `x.y.0` keinen neuen Schritt hat. Gibt es wirklich nichts zu zeigen, in `CHANGES` beim Eintrag `'ohne Einführung'` vermerken.
