@@ -1,4 +1,4 @@
-const VERSION = '1.17.0';
+const VERSION = '1.18.0';
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let S = emptyState();
@@ -162,16 +162,15 @@ const views = {
       <button class="txt" data-a="import">Ich habe schon eine Sicherung</button>${S.tour ? '<button class="txt" data-a="tour">Einführung noch mal ansehen</button>' : ''}`;
     return `<div class="head"><button class="back" data-a="obBack" aria-label="Zurück">${ic('back', 26)}</button><h1 class="grow">Dein Plan</h1></div><p class="mu" style="margin-top:6px">Der Trainer schlägt vor. Ändern kannst du alles, jederzeit.</p><div class="lab">Trainings pro Woche</div><div class="seg on-bg">${[2, 3, 4, 5].map((k) => `<button data-a="obDays" data-n="${k}" ${press(n === k)}>${k}</button>`).join('')}</div>${tplCards(n)}<button class="btn out" style="margin-top:14px" data-a="ownPlan">Ich baue selbst einen</button>`;
   },
-  heute() {
-    const d = nextDay(S), st = streak(S), pause = activePause(S), a = S.active, done = S.sessions.some((x) => x.date === today() && isStrength(x));
+  heute() { return homeView(); },
+  // Das Training von heute im Detail: ansehen, tauschen, weglassen, dazunehmen
+  tag() {
+    const d = nextDay(S), pause = activePause(S), a = S.active, done = S.sessions.some((x) => x.date === today() && isStrength(x));
     const seven = muscleSets(S, S.sessions.filter((x) => x.date > addDays(today(), -7) && x.date <= today()), true);
     const col7 = Object.fromEntries(Object.entries(seven).filter(([, v]) => v > 0).map(([k, v]) => [k, HIT[v >= 6 ? 3 : v >= 2 ? 2 : 1]]));
     const rec = ui.week === 'fit' ? recoveryMap(S) : null, colR = rec && recCol(rec), tired = rec && recAreas(rec);
     const week = areaSets(S, S.sessions.filter((x) => x.date > addDays(today(), -7) && x.date <= today())), miss = planAreas(S).filter((m) => (week[m] || 0) < 1), mm = mainMuscles(d);
-    const goalN = Math.min(st.goal, 7);
-    return `${head(DAYS[NOW().getDay()], `${NOW().getDate()}. ${MONTHS[NOW().getMonth()]}`)}
-      ${streakRow(st, pause, goalN)}
-      ${!S.tour && !S.sessions.length && !a ? `<div class="pn row tro2"><button class="row grow" data-a="tour">${TRAINER}<span class="grow"><b>Neu hier?</b><span class="mu sm" style="display:block">Ich zeig dir die App in drei Minuten</span></span></button><button class="back" style="margin-right:-8px" data-a="tourNo" aria-label="Ausblenden">${ic('x', 18)}</button></div>` : ''}${statNote()}${epNote()}${dxBanner()}${strip()}
+    return `${headBack('Dein Training')}
       ${d ? `<section class="pn" style="display:flex;gap:14px;padding:14px 14px 14px 8px"><button data-a="sheet" data-v="muskeln" data-d="${ui.week === 'fit' ? 'fit' : ui.week ? '7' : d.id}" aria-label="Muskeln groß ansehen">${fig(rec ? colR : ui.week ? col7 : dayCol(d), 182)}</button><div class="grow" style="display:flex;flex-direction:column">
         ${rec ? `<h2>Erholung</h2><div class="mu sm" style="margin-top:4px">${tired.length ? 'Erholt sich noch' : 'Alles wieder fit.'}</div><div class="b" style="font-size:15px;line-height:20px;margin-top:2px">${tired.slice(0, 4).map((q) => AREAS[q.a][0]).join(', ')}</div>` : ui.week ? `<h2>Rückblick</h2><div class="mu sm" style="margin-top:4px">${miss.length ? 'Noch nicht trainiert' : 'Alles aus deinem Plan war dran.'}</div><div class="b" style="font-size:15px;line-height:20px;margin-top:2px">${miss.slice(0, 5).map((m) => AREAS[m][0]).join(', ')}</div>`
         : `<button data-a="pickDay" style="display:flex;align-items:center;gap:4px" aria-label="Anderen Tag wählen"><h2 style="font-size:${d.name.length > 11 ? 19 : d.name.length > 8 ? 23 : 28}px;line-height:32px;overflow-wrap:anywhere">${esc(d.name)}</h2>${ic('down', 20)}</button><div class="mu sm" style="margin-top:2px">${done ? 'Als Nächstes dran' : 'Heute dran'}</div><div class="b" style="font-size:15px;line-height:20px;margin-top:2px">${mm.slice(0, 3).map((m) => AREAS[m][0]).join('<br>')}</div>`}
@@ -179,7 +178,6 @@ const views = {
       <div class="hl${a ? ' run' : ''}">${d.items.map((i0, hk) => { if (skipFor(d).includes(i0.ex)) return ''; const sw = swapsFor(d), id = sw[i0.ex] || i0.ex, i = { ...i0, ex: id }, ex = getEx(S, id), t = target(S, id, i.reps, i.sets), alts = !a && ui.halt === i0.ex ? similar(S, id, d.items.map((q) => sw[q.ex] || q.ex)) : null; return `<button class="li" ${a ? '' : `data-sw="h:${hk}" `}data-a="go" data-v="uebung" data-id="${esc(id)}">${mini(ex)}<span class="grow"><span class="n" style="display:block">${esc(ex.name)}</span><span class="mu xs">${sw[i0.ex] ? `statt ${esc(getEx(S, i0.ex).name)}, nur heute` : t.last ? 'zuletzt ' + exTxt(t.last, ex).replace(' pro Hand', '/Hand').replace(' pro Seite', '/Seite') : 'noch nie gemacht'}</span></span><span class="ht" title="${t.top ? (t.mode === 'up' ? 'Mehr als letztes Mal' : 'Gleiches Gewicht') : ''}">${t.top && t.mode !== 'back' ? ic(t.mode === 'up' ? 'up' : 'eq', 16, 3) : ''}</span>${t.top ? `<b class="hw">${t.top.w ? fmt(t.top.w) + ' kg' : t.top.r + (ex.zeit ? ' Sek.' : ' Wdh.')}</b>` : `<span class="hw mu">${i.sets} × ${i.reps}${ex.zeit ? ' Sek.' : ''}</span>`}${a ? '' : `<span class="swapic${alts ? ' on' : ''}" data-a="hAlt" data-id="${esc(i0.ex)}" role="button" aria-label="Ähnliche Übungen für ${esc(ex.name)}">${SWAPIC}</span>`}</button>${alts ? `<div class="mu sm b" style="margin:2px 0 0 4px">Ausweichen auf ein anderes Gerät, nur heute</div><div class="alts">${sw[i0.ex] ? `<div class="alt"><span class="altno">↩</span>${mini(getEx(S, i0.ex))}<span class="grow"><span class="n" style="display:block">${esc(getEx(S, i0.ex).name)}</span><span class="mu xs">aus deinem Plan</span></span><button class="link b" data-a="hSwap" data-from="${esc(i0.ex)}" data-id="${esc(i0.ex)}">Zurück</button></div>` : ''}${alts.map((x, k) => `<div class="alt"><span class="altno">${k + 1}</span>${mini(x)}<span class="grow"><span class="n" style="display:block">${esc(x.name)}</span><span class="mu xs">${EQUIP[x.eq]}</span></span><button class="link b" data-a="hSwap" data-from="${esc(i0.ex)}" data-id="${esc(x.id)}">Tauschen</button></div>`).join('')}</div>` : ''}`; }).join('') || '<p class="mu" style="margin-top:14px">Für diesen Tag sind noch keine Übungen eingetragen.</p>'}${!a && skipFor(d).length ? `<div class="li" style="min-height:52px"><span class="grow mu sm">Heute weggelassen: ${skipFor(d).map((x) => esc(getEx(S, x).name)).join(', ')}</span><button class="link b" data-a="hBack">Zurückholen</button></div>` : ''}${extraFor(d).map((id) => { const ex = getEx(S, id); return `<div class="li">${mini(ex)}<span class="grow"><span class="n" style="display:block">${esc(ex.name)}</span><span class="mu xs">heute dazu</span></span><button class="back" style="margin:0 -10px 0 0;color:var(--mu)" data-a="addX" data-id="${esc(id)}" aria-label="${esc(ex.name)} wieder rausnehmen">${ic('x', 20)}</button></div>`; }).join('')}
       ${d.cardio ? `<div class="li"><span class="mini" style="display:flex;align-items:center;justify-content:center;color:#FF3B45">${ic('heart', 24)}</span><span class="grow n">${esc(d.cardio.type)}</span><b class="b">${fmt(d.cardio.min)} Min.</b></div>` : ''}${S.plusCardio?.date === today() && !a ? `<div class="li"><span class="mini" style="display:flex;align-items:center;justify-content:center;color:#FF3B45">${ic('heart', 24)}</span><span class="grow"><span class="n" style="display:block">${esc(S.plusCardio.type)}</span><span class="mu xs">heute dazu</span></span><b class="b">${fmt(S.plusCardio.min)} Min.</b><button class="back" style="margin:0 -10px 0 0;color:var(--mu)" data-a="plusX" aria-label="Cardio wieder rausnehmen">${ic('x', 20)}</button></div>` : ''}</div>` : `<div class="pn"><h2>Kein Plan</h2><p class="mu" style="margin-top:4px">Leg einen an, dann weiß die App, was dran ist.</p><button class="btn pri" style="margin-top:14px" data-a="tab" data-v="plaene">Zum Plan</button></div>`}
       <div class="row" style="margin-top:8px;gap:10px"><span class="mu" style="display:flex">${ic('whistle', 22)}</span><span class="grow sm">${esc(Coach.home(S, d))}</span></div>
-      ${goalRow()}${a ? '' : eatRow()}
       ${pause || a ? '' : `<div class="pills"><button data-a="sheet" data-v="krank">Krank oder Schmerzen?</button><button data-a="bwStart">Kein Gym? Ohne Geräte</button>${d && d.items.length ? '<button data-a="sheet" data-v="anders">Heute mal anders</button>' : ''}</div>`}
       ${a || pause || !d ? '' : `<button class="btn gr" style="height:46px;font-size:15px;margin-top:12px" data-a="go" data-v="picker" data-for="today">${ic('plus', 18)}Übung dazu</button>`}${a ? '' : `<div class="btns">${pause || S.plusCardio?.date === today() ? '' : `<button class="btn gr" style="height:46px;font-size:15px" data-a="sheet" data-v="dazu">${ic('plus', 18)}Cardio dazu</button>`}<button class="btn gr" style="height:46px;font-size:15px" data-a="sheet" data-v="cardio">${ic('heart', 18)}Nur Cardio</button></div>`}
       <div class="dockbar">${a ? `<button class="btn pri" data-a="resume">Weiter trainieren <span id="clock">${clock()}</span></button>` : pause ? `<button class="btn ice" data-a="fit">${pause.grund === 'urlaub' ? 'Ich bin zurück' : 'Ich bin wieder fit'}</button>` : `<button class="btn pri" data-a="begin" ${d && d.items.length ? '' : 'disabled style="opacity:.4"'}>${done ? 'Noch ein Training starten' : 'Training starten'}</button>`}</div>`;
@@ -404,6 +402,7 @@ function ppCard() {
 }
 // Was ist neu: zeigt nach einem Update kurz die Änderungen, im Profil alle
 const CHANGES = [
+  ['1.18.0', ['Neuer Startbildschirm: Die App begrüßt dich mit deinem Profilbild, darunter siehst du in Kacheln, was heute zählt', 'Tipp auf „Heute dran“, dann siehst du deine Übungen und kannst tauschen, weglassen oder etwas dazunehmen', 'Unter „Kacheln anpassen“ suchst du aus, was du sehen willst'], ['die App bleibt hochkant, auch wenn du dein iPhone drehst', 'ein Glas Wasser trägst du jetzt direkt auf dem Startbildschirm ein', 'Hinweise kommen einzeln statt alle auf einmal']],
   ['1.17.0', ['Neuer Bereich Essen: Kalorien, Eiweiß, Trinken und Supplements wie Kreatin eintragen, auch mit Strichcode', 'Die App rechnet aus, wie viel du zum Aufbauen oder Abnehmen brauchst', 'Statistiken zu Zucker, Süßstoffen, Vitaminen, Mineralstoffen und Aminosäuren', 'Der Trainer gibt dir Tipps zum Essen und rechnet es bei der Erholung mit ein'], ['Essen lässt sich im Profil ausschalten']],
   ['1.16.0', ['Einführung mit dem Trainer: Er führt dich durch die App und ein Probetraining. Du startest sie im Profil'], ['nach großen Updates zeigt dir der Trainer, wo was Neues ist', 'neue Nutzer sehen, wie die App auf den Startbildschirm kommt']],
   ['1.15.0', ['Nach dem Training siehst du, wie stark du bist: in Prozent, gegen echte Statistiken', 'Eigene Ziele mit Datum, zum Beispiel 100 kg Bankdrücken bis Juni. Du siehst, ob du auf Kurs bist', 'Heute mal anders: trainieren wie Arnold, Ronnie und fünf weitere Legenden', 'Trainer zum Einschalten: Er passt Gewicht, Sätze und leichte Wochen an deine Trainings an', 'Die Muskelfigur zeigt dir, was schon erholt ist'], ['16 neue Übungen', 'viel mehr Gewichtsvergleiche', 'Meldungen kannst du wegwischen', 'mehr Ausweichgeräte, wenn alles besetzt ist']],
@@ -463,7 +462,7 @@ function cpView() {
     <button class="pn row between" style="text-align:left" role="switch" aria-checked="${!!S.settings.trainer}" data-a="trainerSet"><span><span class="b" style="display:block">Trainer bleibt dran</span><span class="mu sm">Er passt Gewicht, Sätze und leichte Wochen laufend an deine Trainings an</span></span><span class="sw"></span></button>
     <button class="btn pri" style="margin-top:18px" data-a="cpUse">Plan übernehmen</button><button class="txt" data-a="cpRedo">Antworten ändern</button><p class="mu xs" style="text-align:center;margin-top:6px">Danach kannst du jede Übung tauschen, löschen oder dazunehmen.</p>`;
 }
-const cpGo = (st) => { ui.cp.step = st; if (st < CP_STEPS - 1) ui.cp.plan = null; render(false); scrollTo(0, 0); };
+const cpGo = (st) => { ui.cp.step = st; if (st < CP_STEPS - 1) ui.cp.plan = null; render(false); sTo(0, 0); };
 const cpToggle = (l, v, max) => { const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else { if (l.length >= max) return toast(`Höchstens ${max}. Tipp eins an, um es abzuwählen.`); l.push(v); } render(); };
 // Abschluss: Wie schwer war das eigentlich? Und eine neue Marke seit Start, wenn eine geknackt wurde
 const sIdx = (s) => Math.max(0, sorted(S).findIndex((x) => x.id === s.id)); // fortlaufend, so wiederholt sich lange nichts
@@ -994,17 +993,17 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) touc
 setInterval(syncWake, 3e4);
 function render(keep = true) {
   syncWake();
-  const y = scrollY, app = $('#app'); app.innerHTML = screen(); const c = cur(), isTab = S.onboarded && !ui.stack.length;
-  app.style.paddingBottom = (rest || ask) && c.v === 'training' ? (rest && ask ? '230px' : ask ? '170px' : '110px') : ''; drawAsk(); app.className = isTab ? (c.v === 'heute' || c.v === 'essen' ? 'dock' : '') : 'bare';
+  const y = sY(), app = $('#app'); app.innerHTML = screen(); const c = cur(), isTab = S.onboarded && !ui.stack.length;
+  app.style.paddingBottom = (rest || ask) && c.v === 'training' ? (rest && ask ? '230px' : ask ? '170px' : '110px') : ''; drawAsk(); app.className = isTab ? (c.v === 'essen' ? 'dock' : '') : c.v === 'tag' ? 'bare dock' : 'bare';
   $('#nav').innerHTML = isTab ? navHTML() : '';
-  scrollTo(0, keep ? y : 0);
+  sTo(0, keep ? y : 0);
 }
 // Im Browser geöffnet statt vom Startbildschirm: Dort wären die Daten später weg oder doppelt
 const inst = () => { const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches; if (PREVIEW || app || ui.noInst || !/iPhone|iPad|Android/.test(navigator.userAgent)) return ''; const ios = !/Android/.test(navigator.userAgent);
   return `<div class="pn inst"><h3>Hol dir die App zuerst auf den Startbildschirm</h3><ol>${(ios ? ['Tipp in Safari auf Teilen, das Quadrat mit dem Pfeil. Manchmal steckt es hinter den drei Punkten.', 'Wähl „Zum Home-Bildschirm“ und dann „Hinzufügen“.', 'Öffne Gym ab jetzt nur noch über das neue Symbol.'] : ['Tipp im Browser auf die drei Punkte.', 'Wähl „Zum Startbildschirm hinzufügen“ oder „App installieren“.', 'Öffne Gym ab jetzt nur noch über das neue Symbol.']).map((x) => `<li>${x}</li>`).join('')}</ol><p class="mu sm">Wichtig, denn im Browser und auf dem Startbildschirm sind es getrennte Daten.</p><button class="txt" data-a="noInst">Ich schau erst mal nur rein</button></div>`; };
 const navHTML = () => `<nav class="tabs${foodOn(S) ? ' t5' : ''}" aria-label="Hauptmenü">${[['heute', 'Heute', 'gym'], ['plaene', 'Pläne', 'list'], ...(foodOn(S) ? [['essen', 'Essen', 'apfel']] : []), ['verlauf', 'Statistik', 'graph'], ['trophaeen', 'Trophäen', 'cup']].map(([v, l, i]) => `<button data-a="tab" data-v="${v}" ${ui.tab === v ? 'aria-current="page"' : ''}>${i === 'apfel' ? eic('apfel', 24) : ic(i)}${l}</button>`).join('')}</nav>`;
-function push(v) { const c = cur(); c === ui.stack[ui.stack.length - 1] ? (c.y = scrollY) : (ui.scroll[ui.tab] = scrollY); ui.stack.push(v); closeSheet(); render(false); }
-function pop() { ui.stack.pop(); render(false); const c = cur(); scrollTo(0, ui.stack.length ? c.y || 0 : ui.scroll[ui.tab] || 0); }
+function push(v) { const c = cur(); c === ui.stack[ui.stack.length - 1] ? (c.y = sY()) : (ui.scroll[ui.tab] = sY()); ui.stack.push(v); closeSheet(); render(false); }
+function pop() { ui.stack.pop(); render(false); const c = cur(); sTo(0, ui.stack.length ? c.y || 0 : ui.scroll[ui.tab] || 0); }
 const pickedIds = (v) => (v.for === 'session' ? W().entries.map((e) => e.ex) : v.for === 'today' ? [...(nextDay(S)?.items.map((i) => swapsFor(nextDay(S))[i.ex] || i.ex) || []), ...extraFor(nextDay(S))] : curDay()?.items.map((i) => i.ex) || []);
 const keepChips = () => { const all = () => [...document.querySelectorAll('.chips.scroll')], l = all().map((q) => q.scrollLeft); render(); all().forEach((q, i) => (q.scrollLeft = l[i] || 0)); };
 const isMain = (id) => { const e = getEx(S, id); return e.eq !== 'kg' && heavy(e); };
@@ -1042,12 +1041,12 @@ async function exportFile() {
 function pickFile(accept, cb) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.style.display = 'none'; i.onchange = () => { if (i.files[0]) cb(i.files[0]); i.remove(); }; document.body.append(i); i.click(); }
 
 const A = {
-  tab: (d) => { if (ui.tab === d.v && !ui.stack.length) return scrollTo({ top: 0, behavior: 'smooth' }); ui.tab = d.v; ui.stack = []; if (d.v === 'verlauf') ui.period.off = 0; render(false); },
+  tab: (d) => { if (ui.tab === d.v && !ui.stack.length) return sTo({ top: 0, behavior: 'smooth' }); ui.tab = d.v; ui.stack = []; if (d.v === 'verlauf') ui.period.off = 0; render(false); },
   go: (d) => push({ v: d.v, id: d.id, for: d.for }), back: pop, home: () => { ui.stack = []; ui.tab = 'heute'; render(false); },
   sheet: (d) => openSheet(d.v, { ...d }), close: closeSheet, shade: () => closeSheet(), popX: () => ($('#pop').innerHTML = ''),
   bar: (d, el) => { const h = el.closest('[data-cid]'); h.innerHTML = charts[h.dataset.cid](+d.k); },
   // Nur in der Vorschau: füllt die App mit Beispieldaten
-  demo: () => { if (!PREVIEW) return; tour.real = { S }; S = normalize(JSON.parse(JSON.stringify(tourDemo()))); tour.real = null; S.tour = { v: VERSION }; S.statSeen = {}; save(); ui.stack = []; ui.tab = 'essen'; ui.ed = null; render(false); },
+  demo: () => { if (!PREVIEW) return; tour.real = { S }; S = normalize(JSON.parse(JSON.stringify(tourDemo()))); tour.real = null; S.tour = { v: VERSION }; S.statSeen = { kurve: 1, rank: 1, zeit: 1, comeback: 1 }; S.profile.name ||= 'David'; const w0 = weekStart(today()), ls = S.sessions.slice(-3); ls.forEach((x, k) => { const d = addDays(w0, [0, 2, 4][k]); if (d < today() && k < 2) { const q = JSON.parse(JSON.stringify(x)), at = +day(d) + 17 * 36e5; S.sessions.push({ ...q, id: 'dw' + k, date: d, start: at, end: at + 62 * 6e4 }); } }); S.goals.push({ id: 'dz', ex: 'bankdruecken', w: 80, r: 1, by: addDays(today(), 90), d0: addDays(today(), -30), e0: 66 }); ['week', 'month', 'year'].forEach((k) => { S.seen[k + period(k, -1).from] = 1; }); save(); ui.stack = []; ui.tab = 'heute'; ui.ed = null; hiAt = Date.now(); render(false); },
   // Start
   obDays: (d) => { ui.obDays = +d.n; render(); }, obNext: () => { ui.obStep = 1; render(false); }, obBack: () => { ui.obStep = 0; render(false); },
   tpl: (d) => { useTemplate(+d.n, +d.k); S.onboarded = true; save(); closeSheet(); render(false); }, tplN: (d) => { ui.obDays = +d.n; ui.sheet ? drawSheet() : render(); }, tplOpen: (d) => { ui.tplOpen = ui.tplOpen === d.v ? null : d.v; ui.sheet ? drawSheet() : render(); },
@@ -1069,13 +1068,13 @@ const A = {
     const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Bild gespeichert.'); },
   tour: (d) => tourStart(d.id), tourNeu: () => tourStart(null, ui.neuSeit), tourNo: () => { S.tour = { v: VERSION, am: today(), ganz: false }; save(); render(); toast('Alles klar. Die Einführung findest du jederzeit im Profil.'); }, noInst: () => { ui.noInst = true; render(); },
   neuAll: () => { closeSheet(); push({ v: 'neues' }); },
-  cpStart: () => { if (ui.sheet) closeSheet(); const last = S.coachAnswers || {}; ui.cp = { step: 0, a: { goals: [...(last.goals || [])], focus: [...(last.focus || [])], days: last.days || ui.obDays || 3, mins: last.mins || 60, level: last.level || null, where: last.where || null, avoid: [...(last.avoid || [])] } }; closeSheet(); if (S.onboarded) push({ v: 'trainer' }); render(false); scrollTo(0, 0); },
+  cpStart: () => { if (ui.sheet) closeSheet(); const last = S.coachAnswers || {}; ui.cp = { step: 0, a: { goals: [...(last.goals || [])], focus: [...(last.focus || [])], days: last.days || ui.obDays || 3, mins: last.mins || 60, level: last.level || null, where: last.where || null, avoid: [...(last.avoid || [])] } }; closeSheet(); if (S.onboarded) push({ v: 'trainer' }); render(false); sTo(0, 0); },
   cpBack: () => { if (ui.cp.step > 0) return cpGo(ui.cp.step - 1); ui.cp = null; if (S.onboarded) pop(); else render(false); },
   cpNext: () => cpGo(ui.cp.step + 1), cpRedo: () => cpGo(0),
   cpGoal: (d) => cpToggle(ui.cp.a.goals, d.v, 3), cpFocus: (d) => (d.v ? cpToggle(ui.cp.a.focus, d.v, 3) : ((ui.cp.a.focus = []), render())), cpAvoid: (d) => cpToggle(ui.cp.a.avoid, d.v, 9),
   cpDays: (d) => { ui.cp.a.days = +d.n; render(); }, cpMins: (d) => { ui.cp.a.mins = +d.n; render(); },
   cpLevel: (d) => { ui.cp.a.level = d.v; render(); setTimeout(() => ui.cp?.step === 3 && cpGo(4), 180); }, cpWhere: (d) => { ui.cp.a.where = d.v; render(); setTimeout(() => ui.cp?.step === 4 && cpGo(5), 180); },
-  cpUse: () => { const p = ui.cp.plan; if (!p) return; S.coachAnswers = { ...ui.cp.a }; delete p.why; S.plans.push(p); S.planId = p.id; S.nextDayId = null; ui.dayId = null; S.onboarded = true; syncGoal(S); ui.cp = null; save(); ui.stack = []; ui.tab = 'plaene'; render(false); scrollTo(0, 0); toast('Plan übernommen. Viel Spaß beim ersten Training.'); },
+  cpUse: () => { const p = ui.cp.plan; if (!p) return; S.coachAnswers = { ...ui.cp.a }; delete p.why; S.plans.push(p); S.planId = p.id; S.nextDayId = null; ui.dayId = null; S.onboarded = true; syncGoal(S); ui.cp = null; save(); ui.stack = []; ui.tab = 'plaene'; render(false); sTo(0, 0); toast('Plan übernommen. Viel Spaß beim ersten Training.'); },
   setFrame: (d) => { (S.look ??= { frame: 'schlicht', badges: [], seen: [] }).frame = d.id; save(); render(); },
   setBadge: (d) => { const l = ((S.look ??= { frame: 'schlicht', badges: [], seen: [] }).badges ??= []), i = l.indexOf(d.id); if (i >= 0) l.splice(i, 1); else { if (l.length >= 3) return toast('Höchstens drei. Tipp eins an, um es abzuwählen.'); l.push(d.id); } save(); render(); },
   bwStart: () => openSheet('bw'),
@@ -1133,7 +1132,7 @@ const A = {
   dkDrop: (d) => { const s = W(), e = s.entries[d.e], x = e.sets[d.j], ex = getEx(S, e.ex), sg = suggest(s, e, +d.j), id = `${d.e}-${d.j}`, w = num(val('w' + id)) ?? sg.w ?? 0, r = num(val('r' + id)) ?? sg.r;
     if (!r || r <= 0) return nope('r' + id); buzz(); x.pre = [...(x.pre || []), { w: Math.max(0, w || 0), r: Math.round(r) }];
     const inc = ex.inc || 2.5; x.w = Math.max(0, Math.round((w * 0.8) / inc) * inc); x.r = null; save(); render(); },
-  dkDone: () => { ui.curE = -1; ui.openGroup = -1; save(); render(); scrollTo({ top: 0, behavior: 'smooth' }); },
+  dkDone: () => { ui.curE = -1; ui.openGroup = -1; save(); render(); sTo({ top: 0, behavior: 'smooth' }); },
   warm: (d) => { const x = W().entries[d.e].sets[d.j]; x.warm = !x.warm; save(); render(); }, addSet: (d) => { W().entries[d.e].sets.push({ w: null, r: null, warm: false, done: false }); save(); render(); }, rmSet: (d) => { W().entries[d.e].sets.pop(); save(); render(); },
   warmSet: (d) => { const e = W().entries[d.e], k = e.sets.findIndex((x) => !x.warm); e.sets.splice(k < 0 ? e.sets.length : k, 0, { w: null, r: null, warm: true, done: false }); save(); closeSheet(); render(); },
   eSS: (d) => { const e = W().entries[d.e]; e.ss = !e.ss; ui.openGroup = groups(W()).findIndex((g) => g.includes(+d.e)); save(); closeSheet(); render(); },
@@ -1223,10 +1222,10 @@ document.addEventListener('touchstart', (ev) => { const el = ev.target.closest('
 document.addEventListener('touchmove', (ev) => { if (!sw) return; const p = ev.touches[0], dx = p.clientX - sw.x, dy = p.clientY - sw.y; if (sw.lock === null && Math.hypot(dx, dy) > 10) sw.lock = Math.abs(dx) > Math.abs(dy) * 1.3; if (!sw.lock) return; ev.preventDefault(); sw.dx = Math.max(-140, Math.min(0, dx)); sw.el.style.transform = `translateX(${sw.dx}px)`; sw.el.classList.toggle('swon', sw.dx < -80); }, { passive: false });
 const swEnd = () => { if (!sw) return; const s = sw; sw = null; s.el.style.transition = 'transform .18s'; s.el.style.transform = ''; setTimeout(() => { s.el.style.transition = ''; s.el.classList.remove('swon'); }, 200); if (s.lock) swiped = Date.now(); if (s.dx < -80) { const [k, v] = s.el.dataset.sw.split(':'); openSheet('swDel', { k, n: +v }); } };
 // Auf „Heute“ gleitet der Startknopf beim Runterscrollen weg. Hoch scrollen oder ganz unten: wieder da.
-let lastY = 0; window.addEventListener('scroll', () => { const d = $('.dockbar'), y = scrollY; if (!d) { lastY = y; return; } const bottom = innerHeight + y >= document.documentElement.scrollHeight - 40; if (bottom || y < 60 || y < lastY - 6) d.classList.remove('hid'); else if (y > lastY + 6) d.classList.add('hid'); lastY = y; }, { passive: true });
+let lastY = 0; document.addEventListener('scroll', () => { const d = $('.dockbar'), y = sY(); if (!d) { lastY = y; return; } const bottom = vH() + y >= sH() - 40; if (bottom || y < 60 || y < lastY - 6) d.classList.remove('hid'); else if (y > lastY + 6) d.classList.add('hid'); lastY = y; }, { passive: true, capture: true });
 // Vom linken Rand nach rechts wischen: eine Seite zurück, wie beim iPhone
 const canBack = () => !ui.edit && !ui.reveal && (ui.sheet || ui.stack.length || (ui.tab === 'verlauf' && ui.period.kind === 'trend'));
-function goBack() { if (ui.sheet) return closeSheet(); if (ui.stack.length) return pop(); if (ui.tab === 'verlauf' && ui.period.kind === 'trend') { ui.period = { kind: 'week', off: 0 }; render(false); scrollTo(0, 0); } }
+function goBack() { if (ui.sheet) return closeSheet(); if (ui.stack.length) return pop(); if (ui.tab === 'verlauf' && ui.period.kind === 'trend') { ui.period = { kind: 'week', off: 0 }; render(false); sTo(0, 0); } }
 // Beim Zurückwischen liegt die vorige Seite schon darunter, wie beim iPhone. Sie wird nur zum Ansehen gebaut, der Zustand bleibt unverändert.
 function underOpen() {
   const st = ui.stack.slice(), per = ui.period; let y = 0, h = '', nav = '';
@@ -1241,8 +1240,8 @@ function underOpen() {
 const underSet = (u, f) => { if (!u) return; u.style.transform = `translateX(${(f - 1) * 30}%)`; const d = u.querySelector('.ui-dim'); if (d) d.style.opacity = String((1 - f) * 0.45); };
 let eg = null;
 document.addEventListener('touchstart', (ev) => { const t = ev.touches[0]; eg = ev.touches.length === 1 && t.clientX < 24 && canBack() ? { x: t.clientX, y: t.clientY, dx: 0, on: null } : null; }, { passive: true });
-document.addEventListener('touchmove', (ev) => { if (!eg) return; const t = ev.touches[0], dx = t.clientX - eg.x, dy = t.clientY - eg.y; if (eg.on === null && Math.hypot(dx, dy) > 10) eg.on = dx > Math.abs(dy); if (!eg.on) return; ev.preventDefault(); eg.dx = Math.max(0, dx); const el = ui.sheet ? $('#layer .sheet > div') : $('#app'); if (!ui.sheet && !eg.u) { eg.u = underOpen(); $('#app').classList.add('swp'); } if (el) { el.style.transition = 'none'; el.style.transform = `translateX(${eg.dx}px)`; if (ui.sheet) el.style.opacity = String(1 - Math.min(0.3, eg.dx / 900)); } if (eg.u) { eg.u.style.transition = 'none'; eg.u.querySelector('.ui-dim').style.transition = 'none'; underSet(eg.u, Math.min(1, eg.dx / innerWidth)); } }, { passive: false });
-const egEnd = () => { if (!eg) return; const g = eg; eg = null; if (!g.on) return; swiped = Date.now(); const el = ui.sheet ? $('#layer .sheet > div') : $('#app'); const done = g.dx > Math.min(120, innerWidth * 0.3);
+document.addEventListener('touchmove', (ev) => { if (!eg) return; const t = ev.touches[0], dx = t.clientX - eg.x, dy = t.clientY - eg.y; if (eg.on === null && Math.hypot(dx, dy) > 10) eg.on = dx > Math.abs(dy); if (!eg.on) return; ev.preventDefault(); eg.dx = Math.max(0, dx); const el = ui.sheet ? $('#layer .sheet > div') : $('#app'); if (!ui.sheet && !eg.u) { eg.u = underOpen(); $('#app').classList.add('swp'); } if (el) { el.style.transition = 'none'; el.style.transform = `translateX(${eg.dx}px)`; if (ui.sheet) el.style.opacity = String(1 - Math.min(0.3, eg.dx / 900)); } if (eg.u) { eg.u.style.transition = 'none'; eg.u.querySelector('.ui-dim').style.transition = 'none'; underSet(eg.u, Math.min(1, eg.dx / vW())); } }, { passive: false });
+const egEnd = () => { if (!eg) return; const g = eg; eg = null; if (!g.on) return; swiped = Date.now(); const el = ui.sheet ? $('#layer .sheet > div') : $('#app'); const done = g.dx > Math.min(120, vW() * 0.3);
   const u = g.u, tr = 'transform .3s cubic-bezier(.32,.72,0,1),opacity .3s';
   if (!el) { u?.remove(); $('#app').classList.remove('swp'); return done && goBack(); }
   el.style.transition = tr; el.style.transform = done ? 'translateX(100vw)' : ''; if (ui.sheet) el.style.opacity = done ? '0' : '';
@@ -1262,7 +1261,7 @@ document.addEventListener('change', (ev) => { if (['planname', 'dayname'].includ
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') ev.target.blur(); if (ev.key === 'Escape' && ui.sheet) closeSheet(); });
 let shownDay = today(); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else if (shownDay !== today()) { shownDay = today(); if (S.onboarded && !ui.sheet && !ui.edit && !ui.stack.length) render(); } });
 
-Object.assign(views, EV); Object.assign(sheets, ES); Object.assign(A, EA); Object.assign(I, EI);
+Object.assign(views, EV); Object.assign(sheets, ES, HS); Object.assign(A, EA, HA); Object.assign(I, EI);
 
 (async () => {
   ui.obDays = 3;

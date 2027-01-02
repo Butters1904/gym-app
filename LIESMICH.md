@@ -23,6 +23,9 @@ Der Trainer führt neue Leute durch die echte App mit Beispieldaten. Sie gehört
 - Bei großen Änderungen (neue Funktion, neues Layout, etwas liegt woanders) bekommt der Schritt `neu: 'x.y.0'` und bei Bedarf `nt` mit „Das findest du jetzt hier“. Nach dem Update bietet die App genau diese Schritte an. Neue Leute sehen immer die ganze Einführung.
 - `node test.js` schlägt fehl, wenn eine Version `x.y.0` keinen neuen Schritt hat. Gibt es wirklich nichts zu zeigen, in `CHANGES` beim Eintrag `'ohne Einführung'` vermerken.
 
+## Startbildschirm (home.js)
+Begrüßung mit Profilbild und die Kacheln (`KACHELN`, `K`). Neue Kachel: in beiden eintragen, fertig. Die Übungen von heute liegen in der Ansicht `tag` in app.js.
+
 ## Essen (essen.js, essenui.js, lebensmittel.js)
 `essen.js` rechnet, `essenui.js` zeigt an, `lebensmittel.js` enthält die Daten und wird erst beim Suchen geladen.
 - Lebensmittel: Bundeslebensmittelschlüssel (BLS) 4.0, Max Rubner-Institut 2025, CC BY 4.0, DOI 10.25826/Data20251217-134202-0. Werte gerundet, häufige Lebensmittel mit einfachem Namen und Portionen.

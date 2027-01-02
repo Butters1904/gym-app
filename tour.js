@@ -71,6 +71,7 @@ function tourDemo() {
 // Szenen: jede baut den nötigen Stand frisch auf, damit auch „Zurück“ und einzelne Kapitel klappen
 const TS = {
   heute() { rest = null; ask = null; drawRest(); S = tourDemo(); ui.sheet = null; drawSheet(); Object.assign(ui, { tab: 'heute', stack: [], week: '', openGroup: 0, edit: null, alt: null, altN: 0, curE: null, dkMin: false, halt: null, dayId: null, period: { kind: 'week', off: -1 }, scroll: {}, ed: null, ez: '1' }); render(false); },
+  tag() { TS.heute(); push({ v: 'tag' }); },
   training() { TS.heute(); A.begin({}); },
   uebung() { TS.training(); A.open({ g: 0 }); },
   satz() { TS.uebung(); A.check({ e: 0, j: 0 }); },
@@ -93,9 +94,10 @@ const tq = (s) => () => document.querySelector(s), tpn = (s) => () => document.q
 // t: Text. el: was markiert wird. vor: letzte Vorbereitung. tap: antippen geht weiter. frei: ausprobieren erlaubt. at: Szene. f: Szene immer neu aufbauen
 const TOUR = [
   { id: 'training', name: 'Dein erstes Training', kurz: 'Gewicht eintragen, Pause, Gerät besetzt', steps: [
-    { at: 'heute', el: tq('#app section.pn'), t: 'Das ist Heute. Hier steht, was dran ist. Rot sind die Muskeln, die du triffst.' },
-    { at: 'heute', el: tq('.hl'), t: 'Deine Übungen für heute. Rechts steht dein Gewicht. Pfeil nach oben heißt: Heute geht mehr.' },
-    { at: 'heute', el: tq('[data-a="begin"]'), tap: true, t: 'Genug geguckt. Starte dein Probetraining.' },
+    { at: 'heute', el: tq('.hi-a'), neu: '1.18.0', nt: 'Neu: dein Startbildschirm. Der Ring um dein Bild zeigt, wie weit es bis zum nächsten Level ist. Tipp aufs Bild und du bist im Profil.', t: 'Das ist dein Startbildschirm. Der Ring um dein Bild zeigt, wie weit es bis zum nächsten Level ist.' },
+    { at: 'heute', el: tq('.ka-t'), tap: true, neu: '1.18.0', nt: 'Deine Übungen liegen jetzt hinter dieser Kachel. Tipp sie an.', t: 'Hier steht, was heute dran ist. Rot sind die Muskeln, die du triffst. Tipp die Kachel an.' },
+    { at: 'tag', el: tq('.hl'), t: 'Deine Übungen für heute. Rechts steht dein Gewicht. Pfeil nach oben heißt: Heute geht mehr.' },
+    { at: 'tag', el: tq('[data-a="begin"]'), tap: true, t: 'Genug geguckt. Starte dein Probetraining.' },
     { at: 'training', el: tq('.li[data-a="open"]'), tap: true, t: 'Tipp die Übung an, mit der du anfängst. Die Reihenfolge bestimmst du.' },
     { at: 'uebung', el: tq('#dock2 .dk-row'), frei: true, t: 'Hier steht, was du letztes Mal geschafft hast. Heute mehr? Tipp auf Plus. Probier’s aus.' },
     { at: 'uebung', el: tq('#dock2 [data-a="check"]'), tap: true, t: 'Satz gemacht? Dann drück hier. Mehr musst du im Training nicht tun.' },
@@ -143,10 +145,11 @@ const TOUR = [
     { at: 'trophaeen', el: tq('#app'), oben: true, t: 'Jedes Training bringt XP, Level und Trophäen. Regelmäßig kommen zählt mehr als schwer heben.' }
   ] },
   { id: 'extras', name: 'Gut zu wissen', kurz: 'Krank, Erholung, Sicherung', steps: [
-    { at: 'heute', el: tq('.hrow'), t: 'Die Flamme brennt, solange du jede Woche deine Trainings schaffst.' },
-    { at: 'heute', el: tq('.seg.s3'), neu: '1.15.0', t: 'Unter „Erholt?“ siehst du, welche Muskeln noch müde sind.' },
-    { at: 'heute', el: tq('.pills'), neu: '1.15.0', nt: 'Neu hier: „Heute mal anders“. Gleiche Muskeln, aber mit Übungen von Arnold, Ronnie und fünf weiteren.', t: 'Krank? Dann friert die Flamme ein. Kein Gym? Dann trainierst du ohne Geräte. Und „Heute mal anders“ bringt dir Übungen von Arnold und Co.' },
-    { at: 'heute', el: tq('.head [data-v="profil"]'), tap: true, t: 'Letzte Station: dein Profil.' },
+    { at: 'heute', el: tq('.kw'), t: 'Die Flamme brennt, solange du jede Woche deine Trainings schaffst.' },
+    { at: 'heute', el: tq('[data-v="kacheln"]'), neu: '1.18.0', t: 'Zu viele Kacheln? Oder fehlt dir eine? Hier suchst du aus, was du sehen willst.' },
+    { at: 'tag', el: tq('.seg.s3'), neu: '1.15.0', t: 'Unter „Erholt?“ siehst du, welche Muskeln noch müde sind.' },
+    { at: 'tag', el: tq('.pills'), neu: '1.15.0', nt: 'Neu hier: „Heute mal anders“. Gleiche Muskeln, aber mit Übungen von Arnold, Ronnie und fünf weiteren.', t: 'Krank? Dann friert die Flamme ein. Kein Gym? Dann trainierst du ohne Geräte. Und „Heute mal anders“ bringt dir Übungen von Arnold und Co.' },
+    { at: 'heute', el: tq('.hi-p'), tap: true, t: 'Letzte Station: dein Profil. Tipp auf dein Bild.' },
     { at: 'profil', el: tpn('[data-a="export"]'), t: 'Wichtig: Deine Daten liegen nur auf deinem Handy. Sicher sie ab und zu, sonst sind sie mit der App weg.' },
     { at: 'profil', el: tq('#tourrow'), neu: '1.16.0', nt: 'Die Einführung findest du jetzt hier im Profil. Du kannst sie jederzeit starten, auch nur ein Kapitel.', t: 'Was vergessen? Hier startest du mich jederzeit wieder, auch nur ein Kapitel.' }
   ] }
@@ -160,7 +163,7 @@ const TRAINER = '<svg class="tr-a" viewBox="0 0 64 64" aria-hidden="true"><circl
 function tourStart(id, since) {
   if (tour.on) return; if (S.active) return toast('Mach erst dein Training fertig. Danach zeig ich dir alles.');
   clearTimeout(bt); clearTimeout(tt); $('#pop').innerHTML = ''; if (ui.sheet) closeSheet();
-  tour.real = { S, ui: { ...ui, stack: [...ui.stack], scroll: { ...ui.scroll } }, y: scrollY }; tour.on = true; tour.miss = []; tour.neu = !!since; tour.i = -1; tour.card = null;
+  tour.real = { S, ui: { ...ui, stack: [...ui.stack], scroll: { ...ui.scroll } }, y: sY() }; tour.on = true; tour.miss = []; tour.neu = !!since; tour.i = -1; tour.card = null;
   if (since) { tour.steps = tourNeu(since).map((s) => ({ ...s, t: s.nt || s.t, tap: false, frei: false, f: true })); tour.ch = null; }
   else tourKap(id && id !== 'alles' ? id : 'training', true);
   tour.solo = !!id && id !== 'alles';
@@ -172,8 +175,8 @@ function tourKap(id) { tour.ch = TOUR.find((c) => c.id === id); tour.steps = tou
 function tourEnd(done) {
   if (!tour.on) return; cancelAnimationFrame(tour.raf); clearTimeout(tour.wait); document.querySelector('#tour')?.remove(); document.body.classList.remove('touring');
   rest = null; ask = null; drawRest(); const R = tour.real; S = R.S; Object.keys(ui).forEach((k) => delete ui[k]); Object.assign(ui, R.ui); tour.on = false; tour.real = null; tour.card = null;
-  S.tour = { v: VERSION, am: today(), ganz: !!(done || S.tour?.ganz) }; save(); $('#pop').innerHTML = ''; ui.sheet = null; drawSheet(); drawAsk(); render(false); scrollTo(0, done ? 0 : R.y);
-  if (!S.onboarded) scrollTo(0, 0); if (ui.sw) swToast(); else if (!done && S.onboarded) toast('Alles klar. Die Einführung findest du jederzeit im Profil.');
+  S.tour = { v: VERSION, am: today(), ganz: !!(done || S.tour?.ganz) }; save(); $('#pop').innerHTML = ''; ui.sheet = null; drawSheet(); drawAsk(); render(false); sTo(0, done ? 0 : R.y);
+  if (!S.onboarded) sTo(0, 0); if (ui.sw) swToast(); else if (!done && S.onboarded) toast('Alles klar. Die Einführung findest du jederzeit im Profil.');
 }
 const tourEls = (s) => { const e = s.el(); return (Array.isArray(e) ? e : [e]).filter((x) => x && x.getClientRects().length); };
 // how: start und back bauen die Szene neu auf, next nur, wenn das Ziel noch nicht da ist
@@ -186,17 +189,17 @@ function tourGo(i, how = 'next') {
   tourScroll(s); tourDraw();
 }
 function tourScroll(s) {
-  if (s.oben) return scrollTo(0, 0); const e = tourEls(s), a = e[0]; let p = a, fix = false; while (p && p !== document.body) { if (getComputedStyle(p).position === 'fixed') fix = true; p = p.parentElement; }
+  if (s.oben) return sTo(0, 0); const e = tourEls(s), a = e[0]; let p = a, fix = false; while (p && p !== document.body) { if (getComputedStyle(p).position === 'fixed') fix = true; p = p.parentElement; }
   if (fix) { if (a.closest('.sheet')) a.scrollIntoView({ block: 'nearest' }); return; }
-  const r = tourRect(s), h = r.b - r.t, room = innerHeight - 250, y = scrollY + r.t - (h > room ? 90 : Math.max(90, (innerHeight - h) / 2 - 110)); scrollTo(0, Math.max(0, y));
+  const r = tourRect(s), h = r.b - r.t, room = vH() - 250, y = sY() + r.t - (h > room ? 90 : Math.max(90, (vH() - h) / 2 - 110)); sTo(0, Math.max(0, y));
 }
-function tourRect(s) { const l = tourEls(s).map((e) => e.getBoundingClientRect()); return { l: Math.min(...l.map((r) => r.left)), t: Math.min(...l.map((r) => r.top)), r: Math.max(...l.map((r) => r.right)), b: Math.max(...l.map((r) => r.bottom)) }; }
+function tourRect(s) { const l = tourEls(s).map(rectOf); return { l: Math.min(...l.map((r) => r.left)), t: Math.min(...l.map((r) => r.top)), r: Math.max(...l.map((r) => r.right)), b: Math.max(...l.map((r) => r.bottom)) }; }
 // Markierung folgt dem Ziel, auch wenn sich die Seite noch bewegt
 function tourTick() {
   if (!tour.on) return; tour.raf = requestAnimationFrame(tourTick); const box = document.querySelector('#tour'), h = box?.firstChild, c = box?.lastChild; if (!c) return;
   if (tour.card) { h.className = 'tr-h voll'; c.classList.add('mid'); c.style.top = ''; return; } c.classList.remove('mid');
-  const s = tour.steps[tour.i]; if (!s || !tourEls(s).length) return; const H = innerHeight, r = tourRect(s), pad = 6; if (s.oben) { r.t = 0; r.b = H * 0.55; }
-  const t = Math.max(4, r.t - pad), b = Math.min(H - 4, r.b + pad), l = Math.max(4, r.l - pad), w = Math.min(innerWidth - 4, r.r + pad) - l, ch = c.offsetHeight, key = [t, b, l, w, ch, H].map(Math.round).join(); if (key === tour.key) return; tour.key = key;
+  const s = tour.steps[tour.i]; if (!s || !tourEls(s).length) return; const H = vH(), r = tourRect(s), pad = 6; if (s.oben) { r.t = 0; r.b = H * 0.55; }
+  const t = Math.max(4, r.t - pad), b = Math.min(H - 4, r.b + pad), l = Math.max(4, r.l - pad), w = Math.min(vW() - 4, r.r + pad) - l, ch = c.offsetHeight, key = [t, b, l, w, ch, H].map(Math.round).join(); if (key === tour.key) return; tour.key = key;
   h.className = `tr-h${s.tap ? ' tap' : ''}`; h.style.cssText = `top:${t}px;left:${l}px;width:${w}px;height:${Math.max(0, b - t)}px`;
   const safe = parseFloat(getComputedStyle(c).getPropertyValue('--st')) || 0, lo = Math.max(10, safe + 8), hi = H - ch - 12, below = b + 14, above = t - 14 - ch;
   c.style.top = `${below <= hi ? below : above >= lo ? above : r.t + r.b > H ? lo : hi}px`;
